@@ -10,10 +10,13 @@ Astro Boss acknowledged receipt/evaluation, then authorized this product-only
 Alpha.23 correction. See ALPHA23_CORRECTION_RECORD.md for the accepted contract,
 all findings, correction scope/change queue, and evidence classifications.
 
-Implementation has stopped for independent correction review. Queue empty.
-No prior PASS or acceptance carries forward. No consumer, provider, remote,
-publication or deployment action occurred. Product source, tests, documentation
-and local packaging were the only implementation targets.
+The bounded static/in-memory correction review passed for A/C, with P2/P3
+documentation findings in B. Astro Boss required a documentation-only correction
+before product-candidate acceptance. The replacement below changes only four
+shipped documentation members plus continuity records; runtime/tests/API and
+dependency behavior remain unchanged. Editing has stopped for focused independent
+documentation correction review. Queue empty. No consumer, provider, remote,
+publication or deployment action occurred; no product acceptance is implied.
 
 ## Exact executable and package
 
@@ -21,20 +24,25 @@ and local packaging were the only implementation targets.
 - Branch: main
 - Executable commit: 50d659900d53f2586e37208064226666ea7f981a
 - Executable tree: a937134d133fdf2972d9c8179258c645d5ebaff9
+- Documentation replacement commit: 3a58043a6cc22a8778cc5c1d17cd9e15531d2bb3
+- Documentation replacement tree: 2c96b978342af4be1e349a2c2585046f26163830
 - Version: 0.1.0-alpha.23, still private and npm-unpublished
 - Existing origin/main: 1fd93c02a86d7ec4b6427a9c3995fa3fdb1c9a67
 - Local main contains unpushed Alpha.22/Alpha.23 source and checkpoint commits.
   Nothing was pushed. Read current HEAD for the checkpoint-only closing commit.
 
 Exact artifact: codeworkslabs-astro-analytics-0.1.0-alpha.23.tgz,
-19 members, 32,376 bytes packed, 124,335 unpacked.
-SHA-256: 0fabc665bba6759130c637774a94be4995daee2492f43e7343bc6f870e7691b0.
-SHA-1: e21db0ec456004610ff126df2a51b0766b86c444.
+19 members, 32,752 bytes packed, 125,665 unpacked.
+SHA-256: 190408df5cc9b34462081ed213669cbf1149d84e11123969cc82624a87691127.
+SHA-1: 859ece046febcc5c681c345b3f4a7b61ff971f90.
 Integrity:
-sha512-5Mw0G4nRT69Vkmsqa9cvCbFw6lIqUZAdEdGIhadAmBPrew2uslpN0jUToDZFF4KfpdxtcwVwiUSnjHdsy8xCsQ==.
+sha512-n1EJ6WXoWFzzEuwUTlRuw0CAtoOUDur1U+Yqj3GNemeUMhTMZrdgr1MMt0+JOEfM7jNEwzoFh+g6DC8usGqJzQ==.
 Artifact/log/cache directory:
-C:\Users\Owner\AppData\Local\Temp\astro-analytics-alpha23-7405efc261434c288595748ab424f395.
+C:\Users\Owner\AppData\Local\Temp\astro-analytics-alpha23-docs-797c1e286a6d40eea477c3d9da1e09c4.
 pack.json and pack-dry-run.json retain the complete inventory.
+The earlier package with SHA-256 0fabc665...7691b0 remains preserved in the
+original alpha23-7405efc261434c288595748ab424f395 directory. The version is
+unpublished, and these are distinct immutable internal candidate artifacts.
 
 ## Behavior changed
 
@@ -51,7 +59,17 @@ pack.json and pack-dry-run.json retain the complete inventory.
 - Event validation rejects a forged custom prototype borrowing native Object
   while retaining genuine cross-realm/null-prototype records.
 
-## Fresh verification and limits
+## Verification provenance and limits
+
+Fresh documentation replacement checks passed: all 11 shipped Markdown
+documents checked for stale mode/privacy claims; exact old/new tar comparison
+confirms only README.md, CHANGELOG.md, docs/configuration.md and
+docs/runtime-and-safety.md changed. All executable members are byte-identical;
+the complete src/test/package/lock/workflow Git boundary is unchanged from the
+reviewed 8879497 commit. Offline dry run, exact pack, inventory and diff check
+passed. documentation-check.json and package-check.json retain the results.
+The runtime/compiler/test evidence below is historical with this explicit
+unchanged-member/dependency impact analysis; it was not rerun as new evidence.
 
 - Direct TypeScript command exited 0:
   node node_modules/typescript/bin/tsc --noEmit --project tsconfig.json
@@ -85,12 +103,13 @@ consumer was edited, installed, deployed or migrated.
 
 ## Exact next gate
 
-Return the source/package identities and evidence to Astro Boss and propose
-independent correction-review packets: (A) activation/denial/recovery across all
-providers; (B) GA ownership/config/assertions, public API/property validation and
-artifact/source agreement; (C) baseline/consumer interaction and migration
-risks without consumer mutation. Each must read the controlling doctrine,
-acknowledge this freeze and independently verify the entire affected batch.
-Method audit was not commissioned. This checkpoint does not commission the
-review or self-close findings. No push, consumer/provider action, publication,
-deployment or migration is authorized.
+Obtain the authorized independent focused documentation correction review of
+P2-B1/P3-B2, bound to this replacement identity. Review both corrected claims
+and search all shipped docs for contradictory GA mode/privacy statements;
+independently verify artifact membership and executable-byte preservation.
+The broader static runtime correction result is historical at its exact prior
+freeze; preserve its evidence/provenance through the unchanged-code impact
+analysis without inheriting complete-product acceptance. Method audit was not
+commissioned. Send the focused result to Astro Boss and await its decision.
+No push, consumer/provider action, publication, deployment or migration is
+authorized.
