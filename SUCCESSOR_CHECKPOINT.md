@@ -2,6 +2,17 @@
 
 Updated: 2026-10-27
 
+## Current correction work
+
+The Alpha.22 material below is historical frozen-candidate evidence. The
+independent comparison gate concluded BLOCK (P1 5, P2 1), acknowledged by Astro
+Boss. Phil through Astro Boss authorized a product-only Alpha.23 correction.
+Implementation and local verification are in progress. Read
+`ALPHA23_CORRECTION_RECORD.md` for the accepted contract, complete finding queue,
+scope and next gate. No consumer/provider change or remote operation is allowed.
+Do not treat this working tree as a review freeze until its final source and
+package identities have been recorded.
+
 ## Authority and boundary
 
 Phil authorized a product-repository-only Alpha.22 correction implementing

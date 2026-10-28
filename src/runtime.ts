@@ -89,6 +89,7 @@ function browserClientRuntime(
     }
     const providers = Object.freeze(Array.from(config.providers)) as string[];
     const handlers = new Map<string, any>();
+    let decision: "granted" | "denied" | undefined;
     let eventsEnabled = config.events === true;
     const normalizedEvent = (name: unknown, properties: unknown) => {
       if (typeof name !== "string") return undefined;
@@ -117,6 +118,7 @@ function browserClientRuntime(
         if (decision !== "granted" && decision !== "denied") {
           return { ok: false, providers: Object.freeze(states), reason: "invalid-consent" };
         }
+        coordinator.rememberDecision(decision);
         for (const provider of providers) {
           const handler = handlers.get(provider);
           try { states[provider] = handler ? handler.setConsent(decision) : "pending"; }
@@ -178,6 +180,8 @@ function browserClientRuntime(
       if (root.astroAnalytics === undefined || root.astroAnalytics === client) root.astroAnalytics = client;
     };
     const coordinator = Object.freeze({
+      decision() { return decision; },
+      rememberDecision(value: "granted" | "denied") { decision = value; },
       enable(value: boolean) { eventsEnabled = eventsEnabled || value; installClient(); },
       register(provider: string, handler: any, token: string) {
         if (token !== config.runtimeToken || !providers.includes(provider) ||
@@ -205,7 +209,7 @@ type BrowserAdapter = {
   name: string;
   scriptId: string;
   configureScript(script: any, config: any): void;
-  prepare(root: any, config: any, consentState: "granted" | "denied"): boolean;
+  prepare(root: any, config: any, consentState: "granted" | "denied", explicitDecision: boolean): boolean;
   ready(root: any, config: any): boolean;
   cleanup(root: any, config: any): void;
   manualPageviews(config: any): boolean;
@@ -266,9 +270,12 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
     let pending: any;
     let inFlight = false;
     let started = false;
+    let consentApplied = true;
+    const coordinator = root[Symbol.for("codeworkslabs.astro-analytics:client-coordinator:v4")];
     let consentState: "pending" | "granted" | "denied" =
-      config.consentMode === "deferred" || config.consentMode === "external" ? "pending" : "granted";
-    const state = { identity: JSON.stringify(config), register, refresh: () => flush(), runtimeToken: config.runtimeToken };
+      coordinator?.decision() ??
+      (config.consentMode === "deferred" || config.consentMode === "external" ? "pending" : "granted");
+    const state = { identity: JSON.stringify(config), register, refresh: () => { start(); flush(); }, runtimeToken: config.runtimeToken };
     const handler = Object.freeze({
       __astroAnalyticsBrand: brand,
       __astroAnalyticsProvider: adapter.name,
@@ -276,9 +283,12 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
       setConsent(decision: "granted" | "denied") {
         try {
           if (decision !== "granted" && decision !== "denied") return consentState;
-          if (decision === consentState) return consentState;
-          if (started && !adapter.updateConsent(root, decision, config)) return consentState;
+          if (decision === consentState && consentApplied) return consentState;
           consentState = decision;
+          if (started) {
+            consentApplied = false;
+            try { consentApplied = adapter.updateConsent(root, decision, config); } catch {}
+          }
           if (decision === "granted") {
             if (!started) start();
             flush();
@@ -290,14 +300,14 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
         try {
           if (consentState === "pending") return "consent-pending";
           if (consentState === "denied") return "consent-denied";
-          return active && ready && adapter.ready(root, config) ? "ready" : "adapter-not-loaded";
+          return active && ready && consentApplied && adapter.ready(root, config) ? "ready" : "adapter-not-loaded";
         } catch { return "adapter-not-loaded"; }
       },
       track(name: string, properties?: Record<string, string | number | boolean>) {
         try {
           if (consentState === "pending") return { ok: false, reason: "consent-pending" };
           if (consentState === "denied") return { ok: false, reason: "consent-denied" };
-          if (!active || !ready || !locationAllowed() || !adapter.ready(root, config))
+          if (!active || !ready || !consentApplied || !locationAllowed() || !adapter.ready(root, config))
             return { ok: false, reason: "adapter-not-loaded" };
           return adapter.event(root, name, properties, route, config);
         }
@@ -312,7 +322,7 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
     }
     const flush = () => {
       try {
-        if (!active || !ready || consentState !== "granted" || inFlight || !pending || documentValue.prerendering === true ||
+        if (!active || !ready || !consentApplied || consentState !== "granted" || inFlight || !pending || documentValue.prerendering === true ||
             !locationAllowed() || !adapter.ready(root, config)) return;
         route = pending;
         if (!adapter.context(root, route, config)) return;
@@ -327,6 +337,7 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
       const next = readRoute(route);
       if (!next) { route = undefined; pending = undefined; return; }
       pending = next;
+      start();
       flush();
     };
     const beforeNavigation = () => { inFlight = true; };
@@ -337,13 +348,16 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
       try { adapter.cleanup(root, config); } catch {}
       try { documentValue.removeEventListener("astro:before-preparation", beforeNavigation); } catch {}
       try { documentValue.removeEventListener("astro:page-load", complete); } catch {}
+      try { documentValue.removeEventListener("prerenderingchange", activate); } catch {}
       try { if (root[stateKey] === state) delete root[stateKey]; } catch {}
     };
     const start = () => {
-      if (!active || started || consentState !== "granted") return;
+      if (!active || started || consentState !== "granted" || inFlight ||
+          documentValue.prerendering === true || !locationAllowed()) return;
       started = true;
       try {
-        if (!adapter.prepare(root, config, consentState)) { fail(); return; }
+        if (!adapter.prepare(root, config, consentState, coordinator?.decision() !== undefined)) { fail(); return; }
+        consentApplied = true;
         script = documentValue.createElement("script");
         let selectedId = adapter.scriptId;
         for (let suffix = 0; documentValue.getElementById(selectedId); suffix += 1)
@@ -362,12 +376,13 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
         documentValue.head.appendChild(script);
       } catch { fail(); }
     };
+    const activate = () => { start(); flush(); };
     Object.defineProperty(root, stateKey, { configurable: true, value: state });
     try {
       register();
       documentValue.addEventListener("astro:before-preparation", beforeNavigation);
       documentValue.addEventListener("astro:page-load", complete);
-      documentValue.addEventListener("prerenderingchange", flush);
+      documentValue.addEventListener("prerenderingchange", activate);
       if (startupCompletion()) complete();
       const hasClientRouter = typeof documentValue.querySelector === "function" &&
         documentValue.querySelector('[name="astro-view-transitions-enabled"]') !== null;
@@ -454,7 +469,7 @@ function googleAdapter(): BrowserAdapter {
       script.setAttribute("data-cwl-astro-analytics", "google-analytics-v3");
       script.setAttribute("data-measurement-id", config.measurementId);
     },
-    prepare(root, config, consentState) {
+    prepare(root, config, consentState, explicitDecision) {
       if (root.gtag !== undefined || root.dataLayer !== undefined) return false;
       dataLayer = [];
       gtag = function() { dataLayer?.push(arguments); };
@@ -468,7 +483,7 @@ function googleAdapter(): BrowserAdapter {
         for (const [source, target] of Object.entries(names)) if (config.consentInitial?.[source] !== undefined) initial[target] = config.consentInitial[source];
         gtag("consent", "default", initial);
       }
-      if (basicConsent) gtag("consent", "update", { analytics_storage: consentState });
+      if (basicConsent || explicitDecision) gtag("consent", "update", { analytics_storage: consentState });
       gtag("js", new Date());
       const options = config.pageviews === "provider"
         ? { ...(config.config ?? {}) }

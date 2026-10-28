@@ -5,6 +5,19 @@ package is not currently published to npm.
 
 ## Unreleased
 
+## 0.1.0-alpha.23
+
+- Gate every provider activation on the current allowed route and document
+  activation; retain a grant until an allowed completed route can start it.
+- Apply denial locally even if vendor notification fails, and retain the
+  latest document decision across provider failure and matching re-entry.
+- Reject GA4 `pageviews: "none"`; require `historyPageviewsDisabled: true` as an
+  explicit, unverified operator assertion for advanced Astro-owned pageviews.
+  Provider-owned GA4 remains the ordinary default; `providers: false` remains
+  the fully-off configuration.
+- Reject forged event-property prototypes borrowing the native Object
+  constructor while preserving genuine cross-realm and null-prototype records.
+
 ## 0.1.0-alpha.22
 
 - Add synchronous runtime consent inspection and grant/deny transitions for

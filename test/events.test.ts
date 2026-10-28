@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import vm from "node:vm";
 import { configuredProviders, consentStatuses, providerStatuses, setConsent, track } from "../src/events.ts";
 
 const setClient = (value: unknown) => Object.defineProperty(globalThis, "window", {
@@ -108,6 +109,7 @@ test("property bags require enumerable string-keyed plain records", () => {
     nonEnumerableBag,
     accessorBag,
     customPrototypeBag,
+    Object.assign(Object.create(Object.defineProperty(Object.create(null), "constructor", { value: Object })), { plan: "pro" }),
   ]) {
     const result = track("event", properties as never);
     assert.equal(result.ok, false);
@@ -116,7 +118,8 @@ test("property bags require enumerable string-keyed plain records", () => {
   const nullPrototype = Object.assign(Object.create(null), { plan: "pro" });
   assert.equal(track("event", nullPrototype).ok, true);
   assert.equal(track("event", { plan: "pro", value: 2, member: true }).ok, true);
-  assert.equal(calls, 2);
+  assert.equal(track("event", vm.runInNewContext('({ plan: "cross-realm" })')).ok, true);
+  assert.equal(calls, 3);
   clearClient();
 });
 

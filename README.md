@@ -2,7 +2,7 @@
 
 `@codeworkslabs/astro-analytics` is an experimental Astro integration for
 Fathom, Plausible, Google Analytics 4, Matomo, and Umami. The current source is
-`0.1.0-alpha.22` and is not published to npm.
+`0.1.0-alpha.23` and is not published to npm.
 
 It supports multiple providers at once, Astro and ClientRouter pageview
 lifecycle handling, runtime consent transitions, bounded custom events,
@@ -51,6 +51,7 @@ import {
   track,
 } from "@codeworkslabs/astro-analytics/client";
 
+// Invoke after the site has obtained the visitor's grant.
 setConsent("granted");
 const result = track("purchase", { plan: "pro", value: 25 });
 console.log(result.providers);
@@ -69,8 +70,10 @@ delivery.
   load until `setConsent("granted")`. Withdrawal blocks later package dispatch,
   but cannot retract data already sent or erase already-executed vendor code.
 - GA4 provider-owned pageviews are the ordinary default. Explicit
-  `pageviews: "astro"` requires disabling GA history-based page changes to avoid
-  duplicate ownership.
+  `pageviews: "astro"` requires `historyPageviewsDisabled: true`, the operator's
+  assertion that GA history-based page changes are disabled. The package cannot
+  verify that setting. GA4 `pageviews: "none"` is unsupported; use
+  `providers: false` to turn this integration completely off.
 - Events are not queued before adapters become ready.
 - Fathom forwards only `_value`; Matomo maps `_name` and `_value`; the other
   adapters apply their documented provider limits.

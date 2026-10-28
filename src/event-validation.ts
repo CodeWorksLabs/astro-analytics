@@ -36,6 +36,7 @@ export function validateEventProperties(
       Object.getPrototypeOf(prototype) === null &&
       Object.prototype.hasOwnProperty.call(prototype, "constructor") &&
       typeof prototypeConstructor === "function" &&
+      Object.getOwnPropertyDescriptor(prototypeConstructor, "prototype")?.value === prototype &&
       prototypeConstructor.name === "Object" &&
       Function.prototype.toString.call(prototypeConstructor) ===
         Function.prototype.toString.call(Object);

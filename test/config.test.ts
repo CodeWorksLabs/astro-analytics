@@ -69,8 +69,12 @@ test("pageview and consent modes reject unsupported values", () => {
   rejects({ providers: [{ ...fathom, consent: { mode: "sometimes" } }] }, /immediate, deferred, or external/);
   rejects({ providers: [{ ...google, config: { send_page_view: false } }] }, /controlled by provider\.pageviews/);
   rejects({ providers: [google], blockedQueryParameters: ["preview"] }, /cannot enforce blockedQueryParameters/);
+  rejects({ providers: [{ ...google, pageviews: "none" }] }, /none is unsupported/);
+  rejects({ providers: [{ ...google, pageviews: "astro" }] }, /operator assertion/);
+  rejects({ providers: [{ ...google, pageviews: "astro", historyPageviewsDisabled: false }] }, /operator assertion/);
+  rejects({ providers: [{ ...google, historyPageviewsDisabled: true }] }, /only supported/);
   assert.equal(normalizeConfig({
-    providers: [{ ...google, pageviews: "astro" }],
+    providers: [{ ...google, pageviews: "astro", historyPageviewsDisabled: true }],
     blockedQueryParameters: ["preview"],
   }).providers !== false, true);
 });

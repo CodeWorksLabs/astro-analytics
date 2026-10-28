@@ -38,7 +38,9 @@ GA4 provider-owned pageviews are intentionally incompatible with this boundary:
 once Enhanced Measurement owns browser-history tracking, the package cannot
 screen a client route before Google observes it. Configuration therefore rejects
 `blockedQueryParameters` together with GA4 `pageviews: "provider"`. Select
-`pageviews: "astro"` or `"none"` when this privacy boundary is required.
+`pageviews: "astro"` with `historyPageviewsDisabled: true` when this privacy
+boundary is required. This is an operator assertion, not a provider setting the
+package can verify. GA4 `none` is rejected.
 
 ## Environments
 
@@ -64,7 +66,8 @@ implement the package's basic-consent boundary: the adapter records only local
 Astro route state and creates no vendor global, script, network-capable queue, or
 event dispatch until the site calls `setConsent("granted")`. Calling
 `setConsent("denied")` before grant keeps that zero-load state. A later grant
-starts every configured adapter without reloading the page.
+starts every configured adapter without reloading the page, once the current
+route is allowed and navigation/prerender activation is complete.
 
 After a loaded provider is denied, the package stops its own events and manual
 pageviews. GA4 also receives `gtag("consent", "update", ...)`. Other providers
@@ -74,6 +77,10 @@ disabled, and the package makes no later calls while denied. Regrant resumes
 from the most recently confirmed allowed route. The site owns persistence of
 the user's choice and must apply it on each new document.
 
+The coordinator retains the latest decision through provider errors and
+matching bootstrap re-entry for this document. Vendor notification failure
+cannot prevent local denial. Vendor recovery alone never resumes package calls.
+
 ## Pageview modes
 
 Every provider accepts an optional `pageviews` field:
@@ -82,9 +89,9 @@ Every provider accepts an optional `pageviews` field:
 | --- | --- |
 | `"provider"` | Provider-native ownership where the adapter supports it; the default. GA4 uses its normal config pageview and Enhanced Measurement history behavior |
 | `"astro"` | Package-owned pageviews after confirmed Astro/ClientRouter completion |
-| `"none"` | No automatic pageviews |
+| `"none"` | No package pageviews for non-GA providers; unsupported for GA4 |
 
-All three modes are implemented, but providers are not behaviorally identical.
+Providers are not behaviorally identical.
 For GA4, `"provider"` is native ownership and `"astro"` is manual ownership.
 Fathom, Plausible, Matomo, and Umami continue to disable their eager automation
 and use the package's confirmed-route lifecycle for both `"provider"` and
@@ -126,6 +133,7 @@ analytics({
 | `scriptSrc` | Optional absolute HTTPS URL without credentials; defaults to the GA4 gtag URL |
 | `config` | Optional plain record of strings, finite numbers, and booleans; `send_page_view` is rejected because `pageviews` owns that decision |
 | `pageviews` | Optional pageview mode; default `"provider"` |
+| `historyPageviewsDisabled` | Literal `true` required for GA4 Astro ownership; rejected with provider ownership. Operator assertion, not a setting verified by this package |
 
 With `consent.mode: "immediate"`, the adapter creates package-owned `gtag` and
 `dataLayer` globals, emits any configured Google consent default before
@@ -149,8 +157,12 @@ pageviews.
 `page_view` events after `astro:page-load`, including the current location,
 title, and preceding allowed virtual URL. In this advanced mode, disable **Page
 changes based on browser history events** under GA4 Enhanced Measurement so the
-two owners are not combined. `pageviews: "none"` also forces
-`send_page_view: false` and emits no manual pageviews.
+two owners are not combined, then set `historyPageviewsDisabled: true` to assert
+that prerequisite. The package cannot inspect GA Admin or enforce that setting.
+GA4 `pageviews: "none"` is unsupported: `send_page_view: false` does not disable
+Enhanced Measurement history tracking. Events without any GA pageviews are not
+a supported guarantee. `providers: false` is the canonical fully-off state and
+injects no package runtime, provider script, global, request, event, or pageview.
 
 Custom events accept at most 25 properties. `send_to` is reserved and rejected
 in caller properties because the adapter supplies the configured Measurement ID.

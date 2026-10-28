@@ -24,8 +24,10 @@ pageviews. `pageviews: "astro"` disables the config pageview and uses the
 package lifecycle above. Operators selecting that advanced mode must disable
 GA history-based page changes so ownership is not duplicated. Other providers
 continue to use the package lifecycle for both labels because their adapters do
-not claim an equivalent native SPA guarantee. `pageviews: "none"` sends no
-package pageview. Route context remains available for events.
+not claim an equivalent native SPA guarantee. Non-GA providers support
+`pageviews: "none"` to suppress package pageviews. GA4 rejects that mode because
+it cannot suppress native Enhanced Measurement history pageviews. Use
+`providers: false` to disable the integration completely.
 
 ## Blocked query parameters
 
@@ -40,7 +42,9 @@ on the page from reading browser state or sending requests.
 
 Provider-owned GA4 history tracking is also outside this boundary after Google
 has loaded. Configuration rejects that ownership mode when
-`blockedQueryParameters` is non-empty; use Astro-owned or no pageviews instead.
+`blockedQueryParameters` is non-empty; use Astro-owned mode with the explicit
+`historyPageviewsDisabled: true` operator assertion. That assertion is required
+for every GA4 Astro-owned configuration and is not verified by the package.
 
 ## Consent
 
@@ -48,7 +52,9 @@ Immediate consent permits vendor loading. Deferred and external consent modes
 implement basic consent: they begin `pending`, create no vendor script/global,
 and dispatch nothing. `setConsent("denied")` preserves that zero-load state;
 `setConsent("granted")` starts providers without a reload. Repeated decisions
-are idempotent.
+are idempotent. Activation also waits for an allowed route outside navigation
+and prerendering. A retained grant starts the vendor on a later allowed
+completion; granting on a blocked route creates no vendor script or global.
 
 Withdrawal changes provider state to `denied`, blocks package events and manual
 pageviews, and retains only the latest allowed route for a possible later
@@ -57,7 +63,10 @@ loaded tag may send consent-aware cookieless measurements under Google's
 advanced behavior, especially when GA owns Enhanced Measurement pageviews.
 Other vendor code already executed cannot be uninstalled generically. No
 provider can retract transmissions made before withdrawal. The site—not this
-package—persists the user's choice between documents.
+package—persists the user's choice between documents. Within a document, the
+coordinator retains the decision across script failure and matching re-entry.
+Local denial remains effective even if vendor notification fails; restoration
+of a vendor global alone cannot reauthorize package calls.
 
 ## Script ownership and collisions
 

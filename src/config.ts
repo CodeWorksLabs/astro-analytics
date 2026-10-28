@@ -23,7 +23,9 @@ export interface GoogleAnalyticsProvider {
   name: "google-analytics";
   measurementId: string;
   scriptSrc?: string;
-  pageviews?: PageviewMode;
+  pageviews?: "provider" | "astro";
+  /** Operator assertion only; the package cannot inspect the GA Admin setting. */
+  historyPageviewsDisabled?: true;
   consent: GoogleConsentConfig;
   config?: Record<string, string | number | boolean>;
 }
@@ -275,11 +277,11 @@ function normalizeProviderConfig(value: unknown): Record<string, string | number
 }
 
 function normalizeGoogle(provider: UnknownRecord): GoogleAnalyticsProvider & {
-  pageviews: PageviewMode;
+  pageviews: "provider" | "astro";
 } {
   assertExactKeys(
     provider,
-    ["name", "measurementId", "scriptSrc", "pageviews", "consent", "config"],
+    ["name", "measurementId", "scriptSrc", "pageviews", "historyPageviewsDisabled", "consent", "config"],
     "provider",
   );
   if (!hasOwn(provider, "measurementId")) {
@@ -296,7 +298,18 @@ function normalizeGoogle(provider: UnknownRecord): GoogleAnalyticsProvider & {
     throw new TypeError("Google Analytics (GA4) requires an explicit consent.mode.");
   }
 
-  const normalized: GoogleAnalyticsProvider & { pageviews: PageviewMode } = {
+  const pageviews = hasOwn(provider, "pageviews")
+    ? normalizePageviews(provider.pageviews, "provider.pageviews") : "provider";
+  if (pageviews === "none") {
+    throw new TypeError("GA4 pageviews: none is unsupported; use providers: false to turn analytics completely off.");
+  }
+  if (pageviews === "astro" && (!hasOwn(provider, "historyPageviewsDisabled") || provider.historyPageviewsDisabled !== true)) {
+    throw new TypeError("GA4 Astro-owned pageviews require historyPageviewsDisabled: true, an operator assertion that GA history-based pageviews are disabled; the package cannot verify it.");
+  }
+  if (pageviews === "provider" && hasOwn(provider, "historyPageviewsDisabled")) {
+    throw new TypeError("provider.historyPageviewsDisabled is only supported with GA4 pageviews: astro.");
+  }
+  const normalized: GoogleAnalyticsProvider & { pageviews: "provider" | "astro" } = {
     name: "google-analytics",
     measurementId,
     scriptSrc: validateHttpsUrl(
@@ -305,11 +318,10 @@ function normalizeGoogle(provider: UnknownRecord): GoogleAnalyticsProvider & {
         : `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`,
       "provider.scriptSrc",
     ),
-    pageviews: hasOwn(provider, "pageviews")
-      ? normalizePageviews(provider.pageviews, "provider.pageviews")
-      : "provider",
+    pageviews,
     consent: normalizeGoogleConsent(provider.consent),
   };
+  if (pageviews === "astro") normalized.historyPageviewsDisabled = true;
   if (hasOwn(provider, "config")) {
     normalized.config = normalizeProviderConfig(provider.config);
     if (Object.hasOwn(normalized.config, "send_page_view")) {
@@ -609,7 +621,7 @@ export function normalizeConfig(configValue: unknown): NormalizedAstroAnalyticsC
     (provider) => provider.name === "google-analytics" && provider.pageviews === "provider",
   )) {
     throw new TypeError(
-      "Google Analytics provider-owned pageviews cannot enforce blockedQueryParameters; use pageviews: \"astro\" or \"none\".",
+      "Google Analytics provider-owned pageviews cannot enforce blockedQueryParameters; use pageviews: \"astro\" with historyPageviewsDisabled: true (operator assertion, not verified by the package).",
     );
   }
   return {

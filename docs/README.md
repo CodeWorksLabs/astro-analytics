@@ -1,6 +1,6 @@
 # Analytics for Astro documentation
 
-These documents describe the npm-unpublished `0.1.0-alpha.22` source of
+These documents describe the npm-unpublished `0.1.0-alpha.23` source of
 `@codeworkslabs/astro-analytics`.
 
 The package provides Fathom, Plausible, Google Analytics 4, Matomo, and Umami

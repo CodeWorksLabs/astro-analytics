@@ -7,7 +7,7 @@ bounded peer dependencies.
 
 ## Current version
 
-The repository currently identifies `0.1.0-alpha.22`. It is an unpublished
+The repository currently identifies `0.1.0-alpha.23`. It is an unpublished
 development version with alpha-stage runtime contract changes:
 
 - `providers` is the sole provider configuration input;
@@ -17,7 +17,10 @@ development version with alpha-stage runtime contract changes:
 - all five provider runtimes use shared lifecycle, location, script, event, and
   consent-transition infrastructure; and
 - GA4 provider-owned pageviews are the ordinary default, while manual
-  Astro-owned pageviews are an explicit advanced mode.
+  Astro-owned pageviews require an explicit unverified operator assertion; GA4
+  `none` is rejected; and
+- local authorization is retained across provider failure/re-entry, with
+  blocked-route gating on activation and fail-closed local withdrawal.
 
 The version in `package.json` identifies source intent. It does not prove an npm
 publication, Git tag, GitHub Release, deployment, or compatibility result.
