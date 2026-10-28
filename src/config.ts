@@ -312,6 +312,9 @@ function normalizeGoogle(provider: UnknownRecord): GoogleAnalyticsProvider & {
   };
   if (hasOwn(provider, "config")) {
     normalized.config = normalizeProviderConfig(provider.config);
+    if (Object.hasOwn(normalized.config, "send_page_view")) {
+      throw new TypeError("provider.config.send_page_view is controlled by provider.pageviews.");
+    }
   }
   return normalized;
 }
@@ -599,6 +602,16 @@ export function normalizeConfig(configValue: unknown): NormalizedAstroAnalyticsC
     throw new TypeError("configuration.providers is required.");
   }
   const providers = normalizeProviders(config.providers);
+  const blockedQueryParameters = hasOwn(config, "blockedQueryParameters")
+    ? normalizeBlockedQueryParameters(config.blockedQueryParameters)
+    : Object.freeze([]);
+  if (providers !== false && blockedQueryParameters.length > 0 && providers.some(
+    (provider) => provider.name === "google-analytics" && provider.pageviews === "provider",
+  )) {
+    throw new TypeError(
+      "Google Analytics provider-owned pageviews cannot enforce blockedQueryParameters; use pageviews: \"astro\" or \"none\".",
+    );
+  }
   return {
     enabled: hasOwn(config, "enabled")
       ? expectBoolean(config.enabled, "configuration.enabled")
@@ -610,9 +623,7 @@ export function normalizeConfig(configValue: unknown): NormalizedAstroAnalyticsC
     events: hasOwn(config, "events")
       ? expectBoolean(config.events, "configuration.events")
       : false,
-    blockedQueryParameters: hasOwn(config, "blockedQueryParameters")
-      ? normalizeBlockedQueryParameters(config.blockedQueryParameters)
-      : Object.freeze([]),
+    blockedQueryParameters,
     debug: hasOwn(config, "debug")
       ? expectBoolean(config.debug, "configuration.debug")
       : false,

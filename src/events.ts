@@ -9,13 +9,19 @@ export const EVENT_PROPERTY_COUNT_MAX = EVENT_PROPERTY_LIMITS.count;
 export const EVENT_PROPERTY_KEY_MAX_LENGTH = EVENT_PROPERTY_LIMITS.keyLength;
 export const EVENT_PROPERTY_STRING_MAX_LENGTH = EVENT_PROPERTY_LIMITS.stringLength;
 
-export type TrackFailureReason = "disabled" | "adapter-not-loaded" | "consent-pending" | "invalid-event";
+export type TrackFailureReason = "disabled" | "adapter-not-loaded" | "consent-denied" | "consent-pending" | "invalid-event";
 export type ProviderName = AnalyticsProvider["name"];
 export type ProviderTrackFailureReason = Exclude<TrackFailureReason, "disabled">;
 export type ProviderTrackResult = { ok: true } | { ok: false; reason: ProviderTrackFailureReason };
 export type ProviderTrackResults = Readonly<Partial<Record<ProviderName, ProviderTrackResult>>>;
-export type ProviderRuntimeStatus = "ready" | "adapter-not-loaded" | "consent-pending";
+export type ProviderRuntimeStatus = "ready" | "adapter-not-loaded" | "consent-denied" | "consent-pending";
 export type ProviderRuntimeStatuses = Readonly<Partial<Record<ProviderName, ProviderRuntimeStatus>>>;
+export type ConsentDecision = "granted" | "denied";
+export type ProviderConsentState = "pending" | ConsentDecision;
+export type ProviderConsentStates = Readonly<Partial<Record<ProviderName, ProviderConsentState>>>;
+export type ConsentUpdateResult =
+  | { ok: true; providers: ProviderConsentStates }
+  | { ok: false; providers: ProviderConsentStates; reason: "adapter-not-loaded" | "disabled" | "invalid-consent" };
 export type TrackResult =
   | { ok: true; providers: ProviderTrackResults }
   | { ok: false; providers: ProviderTrackResults; reason?: TrackFailureReason };
@@ -23,6 +29,8 @@ export type EventProperties = Record<string, string | number | boolean>;
 
 export interface AstroAnalyticsClient {
   readonly providers: readonly ProviderName[];
+  consent(): ProviderConsentStates;
+  setConsent(decision: ConsentDecision): ConsentUpdateResult;
   status(): ProviderRuntimeStatuses;
   track(name: string, properties?: EventProperties): TrackResult;
 }
@@ -32,8 +40,9 @@ declare global {
 }
 
 const PROVIDERS = new Set<ProviderName>(["fathom", "google-analytics", "matomo", "plausible", "umami"]);
-const STATUSES = new Set<ProviderRuntimeStatus>(["ready", "adapter-not-loaded", "consent-pending"]);
-const REASONS = new Set<ProviderTrackFailureReason>(["adapter-not-loaded", "consent-pending", "invalid-event"]);
+const STATUSES = new Set<ProviderRuntimeStatus>(["ready", "adapter-not-loaded", "consent-denied", "consent-pending"]);
+const CONSENT_STATES = new Set<ProviderConsentState>(["pending", "granted", "denied"]);
+const REASONS = new Set<ProviderTrackFailureReason>(["adapter-not-loaded", "consent-denied", "consent-pending", "invalid-event"]);
 
 function record(value: unknown): Record<string, unknown> | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
@@ -129,6 +138,48 @@ export function providerStatuses(): ProviderRuntimeStatuses {
     }
     return Object.freeze(statuses);
   } catch { return Object.freeze({}); }
+}
+
+function normalizeConsentStates(value: unknown, names: readonly ProviderName[]): ProviderConsentStates | undefined {
+  const raw = record(value);
+  if (!raw || Reflect.ownKeys(raw).length !== names.length || !names.every((name) => Object.hasOwn(raw, name))) return undefined;
+  const states: Partial<Record<ProviderName, ProviderConsentState>> = {};
+  for (const name of names) {
+    const state = raw[name];
+    if (typeof state !== "string" || !CONSENT_STATES.has(state as ProviderConsentState)) return undefined;
+    states[name] = state as ProviderConsentState;
+  }
+  return Object.freeze(states);
+}
+
+export function consentStatuses(): ProviderConsentStates {
+  try {
+    const names = configuredProviders();
+    if (typeof window === "undefined" || !window.astroAnalytics || names.length === 0) return Object.freeze({});
+    return normalizeConsentStates(window.astroAnalytics.consent(), names) ?? Object.freeze({});
+  } catch { return Object.freeze({}); }
+}
+
+export function setConsent(decision: ConsentDecision): ConsentUpdateResult {
+  try {
+    if (decision !== "granted" && decision !== "denied") {
+      return { ok: false, providers: Object.freeze({}), reason: "invalid-consent" };
+    }
+    const names = configuredProviders();
+    if (typeof window === "undefined" || !window.astroAnalytics || names.length === 0) {
+      return { ok: false, providers: Object.freeze({}), reason: "disabled" };
+    }
+    const raw = record(window.astroAnalytics.setConsent(decision));
+    const providers = normalizeConsentStates(raw?.providers, names);
+    if (!raw || !providers) {
+      return { ok: false, providers: providers ?? Object.freeze({}), reason: "disabled" };
+    }
+    if (raw.ok === true && Reflect.ownKeys(raw).length === 2) return { ok: true, providers };
+    if (raw.ok === false && raw.reason === "adapter-not-loaded" && Reflect.ownKeys(raw).length === 3) {
+      return { ok: false, providers, reason: "adapter-not-loaded" };
+    }
+    return { ok: false, providers, reason: "disabled" };
+  } catch { return { ok: false, providers: Object.freeze({}), reason: "disabled" }; }
 }
 
 export function track(name: string, properties?: EventProperties): TrackResult {

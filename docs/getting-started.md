@@ -1,6 +1,6 @@
 # Getting started
 
-Analytics for Astro is currently `0.1.0-alpha.21` and is not published to npm.
+Analytics for Astro is currently `0.1.0-alpha.22` and is not published to npm.
 Use an authorized local package artifact or workspace dependency.
 
 ## Requirements
@@ -45,16 +45,23 @@ analytics({
 ## Use the client helper
 
 ```ts
-import { configuredProviders, providerStatuses, track }
+import { configuredProviders, consentStatuses, providerStatuses, setConsent, track }
   from "@codeworkslabs/astro-analytics/client";
 
+setConsent("granted");
 const result = track("purchase", { value: 25 });
 console.log(result.providers);
-console.log(configuredProviders(), providerStatuses());
+console.log(configuredProviders(), consentStatuses(), providerStatuses());
 ```
 
 Before an adapter is ready, its result is `adapter-not-loaded`. Deferred and
-external consent configurations return `consent-pending` and load no vendor.
+external consent configurations return `consent-pending` and load no vendor
+until `setConsent("granted")`; denial before grant remains zero-load.
+
+For ordinary GA4 setup, provide the Measurement ID and leave `pageviews` at its
+default `"provider"`; Google owns its normal config and Enhanced Measurement
+pageviews. Select `pageviews: "astro"` only when the site deliberately wants
+manual Astro lifecycle ownership and has disabled GA history-based page changes.
 
 ## Self-hosted providers
 

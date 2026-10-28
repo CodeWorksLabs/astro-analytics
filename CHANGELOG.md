@@ -5,6 +5,17 @@ package is not currently published to npm.
 
 ## Unreleased
 
+## 0.1.0-alpha.22
+
+- Add synchronous runtime consent inspection and grant/deny transitions for
+  plain Astro and Starlight, including zero-load basic consent, withdrawal,
+  regrant, idempotence, and provider-specific limits.
+- Make GA4 provider-owned config and Enhanced Measurement pageviews the ordinary
+  default. Retain manual Astro-owned pageviews as an explicit mode and prevent
+  silent dual ownership through configuration validation and documentation.
+- Reject GA4 provider-owned pageviews when blocked-query privacy is configured,
+  because native history tracking cannot honor the package route boundary.
+
 ## 0.1.0-alpha.21
 
 - Enforce one exact event-property record boundary for both the imported client

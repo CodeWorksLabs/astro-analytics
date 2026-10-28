@@ -2,11 +2,12 @@
 
 `@codeworkslabs/astro-analytics` is an experimental Astro integration for
 Fathom, Plausible, Google Analytics 4, Matomo, and Umami. The current source is
-`0.1.0-alpha.21` and is not published to npm.
+`0.1.0-alpha.22` and is not published to npm.
 
 It supports multiple providers at once, Astro and ClientRouter pageview
-lifecycle handling, bounded custom events, per-provider status/results, an
-optional blocked-query privacy boundary, and a Starlight wrapper.
+lifecycle handling, runtime consent transitions, bounded custom events,
+per-provider status/results, an optional blocked-query privacy boundary, and a
+Starlight wrapper.
 
 ## Quick start
 
@@ -44,24 +45,32 @@ provider referrer context.
 ```ts
 import {
   configuredProviders,
+  consentStatuses,
   providerStatuses,
+  setConsent,
   track,
 } from "@codeworkslabs/astro-analytics/client";
 
+setConsent("granted");
 const result = track("purchase", { plan: "pro", value: 25 });
 console.log(result.providers);
-console.log(configuredProviders(), providerStatuses());
+console.log(configuredProviders(), consentStatuses(), providerStatuses());
 ```
 
-`events: true` installs the browser client. Each provider returns its own
-`ready`, `adapter-not-loaded`, `consent-pending`, or `invalid-event` outcome;
-one provider cannot hide another provider's result. Calls are synchronous and
-confirm adapter acceptance, not server delivery.
+The browser client is installed for consent and status control; `events: true`
+also enables `track()`. Each provider returns its own `ready`,
+`adapter-not-loaded`, `consent-pending`, `consent-denied`, or `invalid-event`
+outcome. Calls are synchronous and confirm local adapter acceptance, not server
+delivery.
 
 ## Current limitations
 
-- Deferred and external consent modes fail closed and do not load their vendor;
-  there is no runtime consent-transition API yet.
+- Deferred and external consent modes implement basic consent: vendors do not
+  load until `setConsent("granted")`. Withdrawal blocks later package dispatch,
+  but cannot retract data already sent or erase already-executed vendor code.
+- GA4 provider-owned pageviews are the ordinary default. Explicit
+  `pageviews: "astro"` requires disabling GA history-based page changes to avoid
+  duplicate ownership.
 - Events are not queued before adapters become ready.
 - Fathom forwards only `_value`; Matomo maps `_name` and `_value`; the other
   adapters apply their documented provider limits.

@@ -7,15 +7,17 @@ bounded peer dependencies.
 
 ## Current version
 
-The repository currently identifies `0.1.0-alpha.21`. It is an unpublished
-development version with breaking contract cleanup:
+The repository currently identifies `0.1.0-alpha.22`. It is an unpublished
+development version with alpha-stage runtime contract changes:
 
 - `providers` is the sole provider configuration input;
 - `events` is boolean;
 - the public package exports only implemented configuration, client, and
-  Starlight contracts; and
-- all five provider runtimes use shared lifecycle, location, script, and event
-  infrastructure.
+  Starlight contracts;
+- all five provider runtimes use shared lifecycle, location, script, event, and
+  consent-transition infrastructure; and
+- GA4 provider-owned pageviews are the ordinary default, while manual
+  Astro-owned pageviews are an explicit advanced mode.
 
 The version in `package.json` identifies source intent. It does not prove an npm
 publication, Git tag, GitHub Release, deployment, or compatibility result.

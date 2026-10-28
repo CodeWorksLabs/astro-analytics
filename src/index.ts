@@ -29,15 +29,12 @@ export default function astroAnalytics(
       "astro:config:setup"({ command, injectScript }) {
         if (injected || !isEnabledForCommand(config, command)) return;
         if (config.providers === false) return;
-        const runtimes: string[] = [];
-        if (config.events) {
-          runtimes.push(createBootstrapScript({
-            events: true,
-            locationPolicyRequired: true,
-            providers: config.providers.map((provider) => provider.name),
-            runtimeToken: RUNTIME_TOKEN,
-          }));
-        }
+        const runtimes: string[] = [createBootstrapScript({
+          events: config.events,
+          locationPolicyRequired: true,
+          providers: config.providers.map((provider) => provider.name),
+          runtimeToken: RUNTIME_TOKEN,
+        })];
         for (const provider of config.providers) {
           if (provider.name === "fathom") {
             runtimes.push(createFathomBootstrapScript({

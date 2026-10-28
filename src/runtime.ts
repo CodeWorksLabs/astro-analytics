@@ -5,7 +5,7 @@ import {
   type EventPropertyValidation,
 } from "./event-validation.ts";
 
-export const RUNTIME_CLIENT_BRAND = "astro-analytics:client:v1";
+export const RUNTIME_CLIENT_BRAND = "astro-analytics:client:v2";
 export const FATHOM_SCRIPT_ID = "codeworkslabs-astro-analytics-fathom";
 export const PLAUSIBLE_SCRIPT_ID = "codeworkslabs-astro-analytics-plausible";
 export const GOOGLE_ANALYTICS_SCRIPT_ID = "codeworkslabs-astro-analytics-google-analytics";
@@ -79,7 +79,7 @@ function browserClientRuntime(
 ): void {
   try {
     const root = globalThis as any;
-    const key = Symbol.for("codeworkslabs.astro-analytics:client-coordinator:v3");
+    const key = Symbol.for("codeworkslabs.astro-analytics:client-coordinator:v4");
     const existing = root[key];
     if (existing) {
       if (existing.runtimeToken === config.runtimeToken && existing.sameProviders(config.providers)) {
@@ -103,6 +103,30 @@ function browserClientRuntime(
     const client = Object.freeze({
       __astroAnalyticsBrand: brand,
       providers,
+      consent() {
+        const states: Record<string, string> = {};
+        for (const provider of providers) {
+          const handler = handlers.get(provider);
+          try { states[provider] = handler ? handler.consent() : "pending"; }
+          catch { states[provider] = "pending"; }
+        }
+        return Object.freeze(states);
+      },
+      setConsent(decision: string) {
+        const states: Record<string, string> = {};
+        if (decision !== "granted" && decision !== "denied") {
+          return { ok: false, providers: Object.freeze(states), reason: "invalid-consent" };
+        }
+        for (const provider of providers) {
+          const handler = handlers.get(provider);
+          try { states[provider] = handler ? handler.setConsent(decision) : "pending"; }
+          catch { states[provider] = "pending"; }
+        }
+        const frozen = Object.freeze(states);
+        return providers.every((provider) => states[provider] === decision)
+          ? { ok: true, providers: frozen }
+          : { ok: false, providers: frozen, reason: "adapter-not-loaded" };
+      },
       status() {
         const statuses: Record<string, string> = {};
         for (const provider of providers) {
@@ -132,7 +156,7 @@ function browserClientRuntime(
           } catch { result = { ok: false, reason: "adapter-not-loaded" }; }
           if (!result || typeof result !== "object" ||
               result.ok !== true && (result.ok !== false ||
-                !["adapter-not-loaded", "consent-pending", "invalid-event"].includes(result.reason))) {
+                !["adapter-not-loaded", "consent-denied", "consent-pending", "invalid-event"].includes(result.reason))) {
             result = { ok: false, reason: "adapter-not-loaded" };
           }
           results[provider] = Object.freeze(result);
@@ -151,7 +175,6 @@ function browserClientRuntime(
       },
     });
     const installClient = () => {
-      if (!eventsEnabled) return;
       if (root.astroAnalytics === undefined || root.astroAnalytics === client) root.astroAnalytics = client;
     };
     const coordinator = Object.freeze({
@@ -160,6 +183,7 @@ function browserClientRuntime(
         if (token !== config.runtimeToken || !providers.includes(provider) ||
             !handler || handler.__astroAnalyticsBrand !== brand ||
             handler.__astroAnalyticsProvider !== provider ||
+            typeof handler.consent !== "function" || typeof handler.setConsent !== "function" ||
             typeof handler.status !== "function" || typeof handler.track !== "function") return false;
         handlers.set(provider, handler);
         return true;
@@ -181,9 +205,11 @@ type BrowserAdapter = {
   name: string;
   scriptId: string;
   configureScript(script: any, config: any): void;
-  prepare(root: any, config: any): boolean;
+  prepare(root: any, config: any, consentState: "granted" | "denied"): boolean;
   ready(root: any, config: any): boolean;
   cleanup(root: any, config: any): void;
+  manualPageviews(config: any): boolean;
+  updateConsent(root: any, decision: "granted" | "denied", config: any): boolean;
   pageview(root: any, route: any, config: any): boolean;
   context(root: any, route: any, config: any): boolean;
   event(root: any, name: string, properties: any, route: any, config: any): any;
@@ -195,7 +221,7 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
     const root = globalThis as any;
     const documentValue = root.document;
     if (!documentValue || typeof documentValue.addEventListener !== "function") return;
-    const stateKey = Symbol.for(`codeworkslabs.astro-analytics:${adapter.name}:v2`);
+    const stateKey = Symbol.for(`codeworkslabs.astro-analytics:${adapter.name}:v3`);
     const existing = root[stateKey];
     if (existing) {
       if (existing.runtimeToken === config.runtimeToken && existing.identity === JSON.stringify(config)) {
@@ -239,20 +265,38 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
     let route: any;
     let pending: any;
     let inFlight = false;
-    const consentPending = config.consentMode === "deferred" || config.consentMode === "external";
+    let started = false;
+    let consentState: "pending" | "granted" | "denied" =
+      config.consentMode === "deferred" || config.consentMode === "external" ? "pending" : "granted";
     const state = { identity: JSON.stringify(config), register, refresh: () => flush(), runtimeToken: config.runtimeToken };
     const handler = Object.freeze({
       __astroAnalyticsBrand: brand,
       __astroAnalyticsProvider: adapter.name,
+      consent() { return consentState; },
+      setConsent(decision: "granted" | "denied") {
+        try {
+          if (decision !== "granted" && decision !== "denied") return consentState;
+          if (decision === consentState) return consentState;
+          if (started && !adapter.updateConsent(root, decision, config)) return consentState;
+          consentState = decision;
+          if (decision === "granted") {
+            if (!started) start();
+            flush();
+          }
+          return consentState;
+        } catch { return consentState; }
+      },
       status() {
         try {
-          if (consentPending) return "consent-pending";
+          if (consentState === "pending") return "consent-pending";
+          if (consentState === "denied") return "consent-denied";
           return active && ready && adapter.ready(root, config) ? "ready" : "adapter-not-loaded";
         } catch { return "adapter-not-loaded"; }
       },
       track(name: string, properties?: Record<string, string | number | boolean>) {
         try {
-          if (consentPending) return { ok: false, reason: "consent-pending" };
+          if (consentState === "pending") return { ok: false, reason: "consent-pending" };
+          if (consentState === "denied") return { ok: false, reason: "consent-denied" };
           if (!active || !ready || !locationAllowed() || !adapter.ready(root, config))
             return { ok: false, reason: "adapter-not-loaded" };
           return adapter.event(root, name, properties, route, config);
@@ -262,17 +306,17 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
     });
     function register() {
       try {
-        const coordinator = root[Symbol.for("codeworkslabs.astro-analytics:client-coordinator:v3")];
+        const coordinator = root[Symbol.for("codeworkslabs.astro-analytics:client-coordinator:v4")];
         coordinator?.register(adapter.name, handler, config.runtimeToken);
       } catch {}
     }
     const flush = () => {
       try {
-        if (!active || !ready || inFlight || !pending || documentValue.prerendering === true ||
+        if (!active || !ready || consentState !== "granted" || inFlight || !pending || documentValue.prerendering === true ||
             !locationAllowed() || !adapter.ready(root, config)) return;
         route = pending;
         if (!adapter.context(root, route, config)) return;
-        if (config.pageviews !== "none" && !adapter.pageview(root, route, config)) return;
+        if (adapter.manualPageviews(config) && !adapter.pageview(root, route, config)) return;
         pending = undefined;
       } catch {
         // Retain the completed route for a later lifecycle retry.
@@ -295,6 +339,29 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
       try { documentValue.removeEventListener("astro:page-load", complete); } catch {}
       try { if (root[stateKey] === state) delete root[stateKey]; } catch {}
     };
+    const start = () => {
+      if (!active || started || consentState !== "granted") return;
+      started = true;
+      try {
+        if (!adapter.prepare(root, config, consentState)) { fail(); return; }
+        script = documentValue.createElement("script");
+        let selectedId = adapter.scriptId;
+        for (let suffix = 0; documentValue.getElementById(selectedId); suffix += 1)
+          selectedId = `${adapter.scriptId}-${suffix + 1}`;
+        script.id = selectedId;
+        script.src = config.scriptSrc;
+        adapter.configureScript(script, config);
+        script.addEventListener("load", () => {
+          try {
+            if (!active || !adapter.ready(root, config)) { fail(); return; }
+            ready = true;
+            flush();
+          } catch { fail(); }
+        });
+        script.addEventListener("error", fail);
+        documentValue.head.appendChild(script);
+      } catch { fail(); }
+    };
     Object.defineProperty(root, stateKey, { configurable: true, value: state });
     try {
       register();
@@ -302,27 +369,10 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
       documentValue.addEventListener("astro:page-load", complete);
       documentValue.addEventListener("prerenderingchange", flush);
       if (startupCompletion()) complete();
-      if (consentPending) return;
       const hasClientRouter = typeof documentValue.querySelector === "function" &&
         documentValue.querySelector('[name="astro-view-transitions-enabled"]') !== null;
       if (!hasClientRouter && !route) pending = readRoute();
-      if (!adapter.prepare(root, config)) { fail(); return; }
-      script = documentValue.createElement("script");
-      let selectedId = adapter.scriptId;
-      for (let suffix = 0; documentValue.getElementById(selectedId); suffix += 1)
-        selectedId = `${adapter.scriptId}-${suffix + 1}`;
-      script.id = selectedId;
-      script.src = config.scriptSrc;
-      adapter.configureScript(script, config);
-      script.addEventListener("load", () => {
-        try {
-          if (!active || !adapter.ready(root, config)) { fail(); return; }
-          ready = true;
-          flush();
-        } catch { fail(); }
-      });
-      script.addEventListener("error", fail);
-      documentValue.head.appendChild(script);
+      start();
     } catch { fail(); }
   } catch {
     // Analytics must never break the host page.
@@ -340,6 +390,8 @@ function fathomAdapter(): BrowserAdapter {
       if (config.canonical === false) script.setAttribute("data-canonical", "false");
     },
     prepare() { return true; }, cleanup() {}, context() { return true; },
+    manualPageviews(config) { return config.pageviews !== "none"; },
+    updateConsent() { return true; },
     ready(root, config) {
       return !!root.fathom && (config.pageviews === "none" || typeof root.fathom.trackPageview === "function") &&
         (!config.events || typeof root.fathom.trackEvent === "function");
@@ -377,6 +429,8 @@ function plausibleAdapter(): BrowserAdapter {
       return true;
     },
     cleanup(root) { if (root.plausible === owned) delete root.plausible; },
+    manualPageviews(config) { return config.pageviews !== "none"; },
+    updateConsent() { return true; },
     ready(root) { return typeof root.plausible === "function" && root.plausible !== owned && root.plausible.l === true; },
     context(_root, route) { requestReferrer = route.referrer; return true; },
     pageview(root, route) { root.plausible("pageview", { url: route.url }); return true; },
@@ -397,25 +451,38 @@ function googleAdapter(): BrowserAdapter {
     name: "google-analytics", scriptId: "codeworkslabs-astro-analytics-google-analytics",
     configureScript(script, config) {
       script.async = true; script.defer = false;
-      script.setAttribute("data-cwl-astro-analytics", "google-analytics-v2");
+      script.setAttribute("data-cwl-astro-analytics", "google-analytics-v3");
       script.setAttribute("data-measurement-id", config.measurementId);
     },
-    prepare(root, config) {
+    prepare(root, config, consentState) {
       if (root.gtag !== undefined || root.dataLayer !== undefined) return false;
       dataLayer = [];
       gtag = function() { dataLayer?.push(arguments); };
       root.dataLayer = dataLayer; root.gtag = gtag;
-      if (config.consentInitial) {
-        const initial: any = {};
+      const basicConsent = config.consentMode === "deferred" || config.consentMode === "external";
+      if (config.consentInitial || basicConsent) {
+        const initial: any = basicConsent
+          ? { analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" }
+          : {};
         const names: Record<string, string> = { analyticsStorage: "analytics_storage", adStorage: "ad_storage", adUserData: "ad_user_data", adPersonalization: "ad_personalization" };
-        for (const [source, target] of Object.entries(names)) if (config.consentInitial[source] !== undefined) initial[target] = config.consentInitial[source];
+        for (const [source, target] of Object.entries(names)) if (config.consentInitial?.[source] !== undefined) initial[target] = config.consentInitial[source];
         gtag("consent", "default", initial);
       }
+      if (basicConsent) gtag("consent", "update", { analytics_storage: consentState });
       gtag("js", new Date());
-      gtag("config", config.measurementId, { ...(config.config ?? {}), send_page_view: false, page_referrer: "" });
+      const options = config.pageviews === "provider"
+        ? { ...(config.config ?? {}) }
+        : { ...(config.config ?? {}), send_page_view: false, page_referrer: "" };
+      gtag("config", config.measurementId, options);
       return true;
     },
     cleanup(root) { if (root.gtag === gtag) delete root.gtag; if (root.dataLayer === dataLayer) delete root.dataLayer; },
+    manualPageviews(config) { return config.pageviews === "astro"; },
+    updateConsent(root, decision) {
+      if (root.gtag !== gtag || root.dataLayer !== dataLayer) return false;
+      root.gtag("consent", "update", { analytics_storage: decision });
+      return true;
+    },
     ready(root) { return root.gtag === gtag && root.dataLayer === dataLayer; }, context() { return true; },
     pageview(root, route, config) {
       root.gtag("event", "page_view", { page_location: route.url, page_title: route.title, page_referrer: route.referrer, send_to: config.measurementId }); return true;
@@ -442,6 +509,8 @@ function matomoAdapter(): BrowserAdapter {
       queue = []; root._paq = queue; push(["setTrackerUrl", config.trackerUrl]); push(["setSiteId", config.siteId]); return true;
     },
     cleanup(root) { if (root._paq === queue) delete root._paq; },
+    manualPageviews(config) { return config.pageviews !== "none"; },
+    updateConsent() { return true; },
     ready(root) { return root._paq === queue || !!root._paq && typeof root._paq.push === "function"; },
     context(root, route) {
       queue = root._paq; push(["setCustomUrl", route.url]); push(["setDocumentTitle", route.title]); push(["setReferrerUrl", route.referrer]); return true;
@@ -470,6 +539,8 @@ function umamiAdapter(): BrowserAdapter {
       if (config.hostUrl) script.setAttribute("data-host-url", config.hostUrl);
     },
     prepare(root) { return root.umami === undefined; }, cleanup() {}, context() { return true; },
+    manualPageviews(config) { return config.pageviews !== "none"; },
+    updateConsent() { return true; },
     ready(root) { return !!root.umami && typeof root.umami.track === "function"; },
     pageview(root, route) {
       root.umami.track((payload: any) => ({ ...payload, url: route.url, title: route.title, referrer: route.referrer })); return true;

@@ -1,13 +1,13 @@
 # Analytics for Astro documentation
 
-These documents describe the npm-unpublished `0.1.0-alpha.21` source of
+These documents describe the npm-unpublished `0.1.0-alpha.22` source of
 `@codeworkslabs/astro-analytics`.
 
 The package provides Fathom, Plausible, Google Analytics 4, Matomo, and Umami
 adapters for completed-page lifecycle tracking and bounded custom events. It
 supports simultaneous providers, per-provider outcomes, blocked-query privacy,
-and a Starlight wrapper. It does not provide event queueing or runtime consent
-activation.
+runtime consent transitions, and a Starlight wrapper. It does not provide event
+queueing, a consent UI, or persistence of the site's consent decision.
 
 ## Guides
 

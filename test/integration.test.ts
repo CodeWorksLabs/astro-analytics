@@ -98,6 +98,20 @@ test("environment and disabled-provider policy suppress injection", () => {
   assert.deepEqual(injectedBy(astroAnalytics({ providers: [{ name: "fathom", siteId: "ABCDEFG" }] }), "dev"), []);
 });
 
+test("plain Astro pageview-only output keeps the consent client", () => {
+  const h = harness();
+  const injected = injectedBy(astroAnalytics({
+    providers: [{ name: "fathom", siteId: "ABCDEFG", consent: { mode: "deferred" } }],
+    events: false,
+  }))[0]!.slice(5);
+  run(injected, h.context);
+  assert.equal(h.context.astroAnalytics.consent().fathom, "pending");
+  assert.equal(h.appended.length, 0);
+  assert.equal(h.context.astroAnalytics.setConsent("granted").ok, true);
+  assert.equal(h.appended.length, 1);
+  assert.equal(h.context.astroAnalytics.track("disabled-event").providers.fathom.reason, "adapter-not-loaded");
+});
+
 test("blocked initial routes do not create a client or provider script", () => {
   const h = harness(true);
   h.context.location.href = "https://example.test/?preview=yes";
@@ -133,6 +147,15 @@ test("Fathom loads official attributes and tracks completed routes and events", 
   h.document.title = "Next";
   h.emit("astro:page-load");
   assert.equal(pageviews.length, 2);
+  assert.equal(h.context.astroAnalytics.setConsent("denied").providers.fathom, "denied");
+  assert.equal(h.context.astroAnalytics.track("after-withdrawal").reason, "consent-denied");
+  h.context.location.href = "https://example.test/withdrawn";
+  h.emit("astro:page-load");
+  assert.equal(pageviews.length, 2);
+  assert.equal(h.context.astroAnalytics.setConsent("granted").providers.fathom, "granted");
+  assert.equal(pageviews.length, 3);
+  h.context.astroAnalytics.setConsent("granted");
+  assert.equal(pageviews.length, 3);
 });
 
 test("ClientRouter pageviews wait for Astro page-load and preserve virtual referrers", () => {
@@ -150,14 +173,22 @@ test("ClientRouter pageviews wait for Astro page-load and preserve virtual refer
   assert.equal(pageviews[1].referrer, "https://example.test/");
 });
 
-test("deferred and external consent load no vendor and report pending", () => {
+test("deferred and external consent load no vendor until grant", () => {
   for (const consentMode of ["deferred", "external"] as const) {
     const h = harness();
     run(createBootstrapScript({ events: true, providers: ["fathom"], runtimeToken: "token" }), h.context);
     run(createFathomBootstrapScript({ consentMode, events: true, pageviews: "provider", runtimeToken: "token", scriptSrc: "https://cdn.usefathom.com/script.js", siteId: "ABCDEFG" }), h.context);
     assert.equal(h.appended.length, 0);
+    assert.equal(h.context.astroAnalytics.consent().fathom, "pending");
     assert.equal(h.context.astroAnalytics.status().fathom, "consent-pending");
     assert.equal(h.context.astroAnalytics.track("signup").reason, "consent-pending");
+    assert.equal(h.context.astroAnalytics.setConsent("denied").providers.fathom, "denied");
+    assert.equal(h.context.astroAnalytics.setConsent("denied").providers.fathom, "denied");
+    assert.equal(h.appended.length, 0);
+    assert.equal(h.context.astroAnalytics.status().fathom, "consent-denied");
+    assert.equal(h.context.astroAnalytics.track("signup").reason, "consent-denied");
+    assert.equal(h.context.astroAnalytics.setConsent("granted").providers.fathom, "granted");
+    assert.equal(h.appended.length, 1);
   }
 });
 
@@ -186,8 +217,8 @@ test("Plausible does not accept its bootstrap queue as loaded vendor readiness",
   assert.equal(h.context.astroAnalytics.status().plausible, "adapter-not-loaded");
 });
 
-test("GA4 initializes consent/config and emits pageviews and events", () => {
-  const h = harness();
+test("GA4 provider-owned mode keeps the ordinary config pageview", () => {
+  const h = harness(true);
   run(createBootstrapScript({ events: true, providers: ["google-analytics"], runtimeToken: "token" }), h.context);
   run(createGoogleAnalyticsBootstrapScript({ consentInitial: { analyticsStorage: "granted", adStorage: "denied" }, consentMode: "immediate", events: true, measurementId: "G-TEST123", pageviews: "provider", runtimeToken: "token", scriptSrc: "https://www.googletagmanager.com/gtag/js?id=G-TEST123" }), h.context);
   h.appended[0]!.dispatch("load");
@@ -195,8 +226,54 @@ test("GA4 initializes consent/config and emits pageviews and events", () => {
   assert.equal(Array.isArray(consentCommand), false);
   assert.equal(Object.prototype.toString.call(consentCommand), "[object Arguments]");
   assert.equal(consentCommand[1], "default");
-  assert.equal(h.context.dataLayer.some((call: any[]) => call[0] === "config" && call[2].send_page_view === false), true);
+  const configCommand = h.context.dataLayer.find((call: any[]) => call[0] === "config");
+  assert.equal(Object.hasOwn(configCommand[2], "send_page_view"), false);
+  h.emit("astro:page-load");
+  h.context.location.href = "https://example.test/next";
+  h.emit("astro:page-load");
+  assert.equal(h.context.dataLayer.some((call: any[]) => call[0] === "event" && call[1] === "page_view"), false);
   assert.equal(h.context.astroAnalytics.track("signup", { plan: "pro" }).ok, true);
+});
+
+test("GA4 Astro-owned and no-pageview modes never combine owners", () => {
+  for (const pageviews of ["astro", "none"] as const) {
+    const h = harness(true);
+    run(createBootstrapScript({ events: false, providers: ["google-analytics"], runtimeToken: "token" }), h.context);
+    run(createGoogleAnalyticsBootstrapScript({ consentMode: "immediate", events: false, measurementId: "G-TEST123", pageviews, runtimeToken: "token", scriptSrc: "https://www.googletagmanager.com/gtag/js?id=G-TEST123" }), h.context);
+    const configCommand = h.context.dataLayer.find((call: any[]) => call[0] === "config");
+    assert.equal(configCommand[2].send_page_view, false);
+    h.appended[0]!.dispatch("load");
+    h.emit("astro:page-load");
+    const manual = h.context.dataLayer.filter((call: any[]) => call[0] === "event" && call[1] === "page_view");
+    assert.equal(manual.length, pageviews === "astro" ? 1 : 0);
+  }
+});
+
+test("GA4 basic consent grants without reload and updates on withdrawal", () => {
+  const h = harness(true);
+  run(createBootstrapScript({ events: true, providers: ["google-analytics"], runtimeToken: "token" }), h.context);
+  run(createGoogleAnalyticsBootstrapScript({ consentMode: "deferred", events: true, measurementId: "G-TEST123", pageviews: "astro", runtimeToken: "token", scriptSrc: "https://www.googletagmanager.com/gtag/js?id=G-TEST123" }), h.context);
+  h.emit("astro:page-load");
+  assert.equal(h.appended.length, 0);
+  assert.equal(h.context.gtag, undefined);
+  assert.equal(h.context.astroAnalytics.setConsent("denied").providers["google-analytics"], "denied");
+  assert.equal(h.appended.length, 0);
+  assert.equal(h.context.astroAnalytics.setConsent("granted").providers["google-analytics"], "granted");
+  assert.equal(h.appended.length, 1);
+  assert.equal(h.context.dataLayer.filter((call: any[]) => call[0] === "consent" && call[1] === "default").length, 1);
+  assert.equal(h.context.dataLayer.filter((call: any[]) => call[0] === "consent" && call[1] === "update").length, 1);
+  h.appended[0]!.dispatch("load");
+  assert.equal(h.context.dataLayer.filter((call: any[]) => call[0] === "event" && call[1] === "page_view").length, 1);
+  assert.equal(h.context.astroAnalytics.track("signup").ok, true);
+  assert.equal(h.context.astroAnalytics.setConsent("denied").providers["google-analytics"], "denied");
+  assert.equal(h.context.astroAnalytics.setConsent("denied").providers["google-analytics"], "denied");
+  assert.equal(h.context.dataLayer.filter((call: any[]) => call[0] === "consent" && call[1] === "update").length, 2);
+  assert.equal(h.context.astroAnalytics.track("after_withdrawal").reason, "consent-denied");
+  h.context.location.href = "https://example.test/after-withdrawal";
+  h.emit("astro:page-load");
+  assert.equal(h.context.dataLayer.filter((call: any[]) => call[0] === "event" && call[1] === "page_view").length, 1);
+  assert.equal(h.context.astroAnalytics.setConsent("granted").providers["google-analytics"], "granted");
+  assert.equal(h.context.dataLayer.filter((call: any[]) => call[0] === "event" && call[1] === "page_view").length, 2);
 });
 
 test("Matomo maintains route context in pageview-none mode", () => {
@@ -239,6 +316,30 @@ test("multi-provider client keeps independent outcomes", () => {
   assert.equal(result.providers.fathom.reason, "consent-pending");
   assert.equal(result.providers.plausible.ok, true);
   assert.equal("reason" in result, false);
+});
+
+test("one consent decision activates every supported provider idempotently", () => {
+  const h = harness();
+  const providers = ["fathom", "plausible", "google-analytics", "matomo", "umami"];
+  run(createBootstrapScript({ events: true, providers, runtimeToken: "token" }), h.context);
+  run(createFathomBootstrapScript({ consentMode: "deferred", events: true, pageviews: "provider", runtimeToken: "token", scriptSrc: "https://cdn.usefathom.com/script.js", siteId: "ABCDEFG" }), h.context);
+  run(createPlausibleBootstrapScript({ consentMode: "deferred", events: true, pageviews: "provider", runtimeToken: "token", scriptSrc: "https://plausible.example/script.js" }), h.context);
+  run(createGoogleAnalyticsBootstrapScript({ consentMode: "deferred", events: true, measurementId: "G-TEST123", pageviews: "provider", runtimeToken: "token", scriptSrc: "https://www.googletagmanager.com/gtag/js?id=G-TEST123" }), h.context);
+  run(createMatomoBootstrapScript({ consentMode: "deferred", eventCategory: "Astro", events: true, pageviews: "provider", runtimeToken: "token", scriptSrc: "https://analytics.example/matomo.js", siteId: "1", trackerUrl: "https://analytics.example/matomo.php" }), h.context);
+  run(createUmamiBootstrapScript({ consentMode: "deferred", events: true, pageviews: "provider", runtimeToken: "token", scriptSrc: "https://analytics.example/script.js", websiteId: "e676c9b4-11e4-4ef1-a4d7-87001773e9f2" }), h.context);
+  assert.equal(h.appended.length, 0);
+  assert.equal(h.context.gtag, undefined);
+  assert.equal(h.context.plausible, undefined);
+  assert.equal(h.context._paq, undefined);
+  assert.deepEqual(Array.from(Object.values(h.context.astroAnalytics.consent())), providers.map(() => "pending"));
+  h.context.astroAnalytics.setConsent("denied");
+  assert.equal(h.appended.length, 0);
+  assert.deepEqual(Array.from(Object.values(h.context.astroAnalytics.consent())), providers.map(() => "denied"));
+  h.context.astroAnalytics.setConsent("granted");
+  assert.equal(h.appended.length, 5);
+  h.context.astroAnalytics.setConsent("granted");
+  assert.equal(h.appended.length, 5);
+  assert.deepEqual(Array.from(Object.values(h.context.astroAnalytics.consent())), providers.map(() => "granted"));
 });
 
 test("direct browser events enforce the same property-record boundary", () => {

@@ -18,10 +18,14 @@ completions with the same URL. If several pages complete before a vendor is
 ready, only the most recent completed route is retained. A prerendered page is
 held until `prerenderingchange` confirms activation.
 
-`pageviews: "provider"` and `pageviews: "astro"` select this package-owned
-lifecycle. `pageviews: "none"` sends no automatic pageview. Route context is
-still maintained for events; Matomo receives its URL/title/referrer setters
-before event dispatch.
+For GA4, `pageviews: "provider"` leaves the normal Google config pageview and
+Enhanced Measurement history tracking in control; the package sends no manual
+pageviews. `pageviews: "astro"` disables the config pageview and uses the
+package lifecycle above. Operators selecting that advanced mode must disable
+GA history-based page changes so ownership is not duplicated. Other providers
+continue to use the package lifecycle for both labels because their adapters do
+not claim an equivalent native SPA guarantee. `pageviews: "none"` sends no
+package pageview. Route context remains available for events.
 
 ## Blocked query parameters
 
@@ -34,12 +38,26 @@ a clean route cannot leak it through this integration.
 This boundary controls Analytics for Astro; it cannot prevent unrelated scripts
 on the page from reading browser state or sending requests.
 
+Provider-owned GA4 history tracking is also outside this boundary after Google
+has loaded. Configuration rejects that ownership mode when
+`blockedQueryParameters` is non-empty; use Astro-owned or no pageviews instead.
+
 ## Consent
 
 Immediate consent permits vendor loading. Deferred and external consent modes
-load no vendor and report `consent-pending`. The package does not currently
-expose a consent-transition API, so a site that needs runtime activation must
-integrate that policy before selecting this package mode.
+implement basic consent: they begin `pending`, create no vendor script/global,
+and dispatch nothing. `setConsent("denied")` preserves that zero-load state;
+`setConsent("granted")` starts providers without a reload. Repeated decisions
+are idempotent.
+
+Withdrawal changes provider state to `denied`, blocks package events and manual
+pageviews, and retains only the latest allowed route for a possible later
+regrant. GA4 receives an `analytics_storage` Consent Mode update. Its already
+loaded tag may send consent-aware cookieless measurements under Google's
+advanced behavior, especially when GA owns Enhanced Measurement pageviews.
+Other vendor code already executed cannot be uninstalled generically. No
+provider can retract transmissions made before withdrawal. The site—not this
+package—persists the user's choice between documents.
 
 ## Script ownership and collisions
 
@@ -65,15 +83,17 @@ delivery remains outside the return contract. Provider-specific limits are
 documented in [Event client](events.md).
 
 `providerStatuses()` is intended for operator feedback. It reports `ready`,
-`adapter-not-loaded`, or `consent-pending` for each configured provider.
+`adapter-not-loaded`, `consent-pending`, or `consent-denied` for each provider.
+`consentStatuses()` reports the separate package authorization state.
 
 ## Provider notes
 
 - Fathom uses `trackPageview()` and `trackEvent()` with automatic pageviews off.
 - Plausible initializes with `autoCapturePageviews: false` and sends explicit
   pageviews and event props.
-- GA4 initializes consent before configuration, forces `send_page_view: false`,
-  and routes events to the configured Measurement ID.
+- GA4 initializes consent before configuration. Provider-owned mode leaves the
+  ordinary config pageview enabled; Astro-owned and no-pageview modes force
+  `send_page_view: false`. Events route to the configured Measurement ID.
 - Matomo initializes its queue with tracker URL and site ID, then maintains
   route context with `setCustomUrl`, `setDocumentTitle`, and `setReferrerUrl`.
 - Umami sets `data-auto-pageview="false"` and uses payload factories so pageview

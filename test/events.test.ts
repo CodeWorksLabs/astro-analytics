@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { configuredProviders, providerStatuses, track } from "../src/events.ts";
+import { configuredProviders, consentStatuses, providerStatuses, setConsent, track } from "../src/events.ts";
 
 const setClient = (value: unknown) => Object.defineProperty(globalThis, "window", {
   configurable: true,
@@ -11,8 +11,33 @@ const clearClient = () => Reflect.deleteProperty(globalThis, "window");
 test("SSR and an absent client return an explicit disabled result", () => {
   clearClient();
   assert.deepEqual(configuredProviders(), []);
+  assert.deepEqual(consentStatuses(), {});
   assert.deepEqual(providerStatuses(), {});
+  assert.deepEqual(setConsent("granted"), { ok: false, providers: {}, reason: "disabled" });
   assert.deepEqual(track("signup"), { ok: false, providers: {}, reason: "disabled" });
+});
+
+test("consent helpers preserve per-provider state and fail closed", () => {
+  let decision: unknown;
+  setClient({
+    providers: ["fathom", "google-analytics"],
+    consent: () => ({ fathom: "pending", "google-analytics": "granted" }),
+    setConsent(value: unknown) {
+      decision = value;
+      return { ok: true, providers: { fathom: value, "google-analytics": value } };
+    },
+  });
+  assert.deepEqual(consentStatuses(), { fathom: "pending", "google-analytics": "granted" });
+  assert.deepEqual(setConsent("denied"), {
+    ok: true,
+    providers: { fathom: "denied", "google-analytics": "denied" },
+  });
+  assert.equal(decision, "denied");
+  assert.deepEqual(setConsent("unknown" as never), { ok: false, providers: {}, reason: "invalid-consent" });
+  setClient({ providers: ["fathom"], consent: () => ({ fathom: "unknown" }), setConsent: () => ({ ok: true, providers: {} }) });
+  assert.deepEqual(consentStatuses(), {});
+  assert.deepEqual(setConsent("granted"), { ok: false, providers: {}, reason: "disabled" });
+  clearClient();
 });
 
 test("configured providers and statuses preserve the runtime contract", () => {

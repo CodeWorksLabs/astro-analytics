@@ -67,6 +67,12 @@ test("all five provider identities and required fields are validated", () => {
 test("pageview and consent modes reject unsupported values", () => {
   rejects({ providers: [{ ...fathom, pageviews: "automatic" }] }, /provider, astro, or none/);
   rejects({ providers: [{ ...fathom, consent: { mode: "sometimes" } }] }, /immediate, deferred, or external/);
+  rejects({ providers: [{ ...google, config: { send_page_view: false } }] }, /controlled by provider\.pageviews/);
+  rejects({ providers: [google], blockedQueryParameters: ["preview"] }, /cannot enforce blockedQueryParameters/);
+  assert.equal(normalizeConfig({
+    providers: [{ ...google, pageviews: "astro" }],
+    blockedQueryParameters: ["preview"],
+  }).providers !== false, true);
 });
 
 test("validated inputs are copied and frozen", () => {
