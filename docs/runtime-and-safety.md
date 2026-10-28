@@ -33,12 +33,16 @@ it cannot suppress native Enhanced Measurement history pageviews. Use
 
 `blockedQueryParameters` is a fail-closed privacy boundary for the package. A
 matching initial URL starts neither the shared client nor any adapter. On
-ClientRouter navigation, matching routes are not recorded or sent. A blocked
-URL is also excluded from document or virtual referrer context, so returning to
-a clean route cannot leak it through this integration.
+ClientRouter navigation, the package suppresses pageview and custom-event
+dispatch for matching routes and defers first provider activation. Already-loaded
+scripts, globals, adapters and the public client can remain present. A blocked
+URL is excluded from package-supplied document and virtual referrer context, so
+a clean return does not forward that URL in those package tracking payloads.
 
-This boundary controls Analytics for Astro; it cannot prevent unrelated scripts
-on the page from reading browser state or sending requests.
+This boundary controls package activation and tracking dispatch. It does not
+retract vendor code already executed or data already sent, and does not prove
+the absence of autonomous provider behavior. Other scripts on the page can
+still read browser state or send requests.
 
 Provider-owned GA4 history tracking is also outside this boundary after Google
 has loaded. Configuration rejects that ownership mode when
@@ -101,8 +105,10 @@ documented in [Event client](events.md).
 - Plausible initializes with `autoCapturePageviews: false` and sends explicit
   pageviews and event props.
 - GA4 initializes consent before configuration. Provider-owned mode leaves the
-  ordinary config pageview enabled; Astro-owned and no-pageview modes force
-  `send_page_view: false`. Events route to the configured Measurement ID.
+  ordinary config pageview enabled; explicit Astro ownership forces
+  `send_page_view: false` and requires the unverified operator assertion.
+  Public GA4 `pageviews: "none"` is rejected. Events route to the configured
+  Measurement ID.
 - Matomo initializes its queue with tracker URL and site ID, then maintains
   route context with `setCustomUrl`, `setDocumentTitle`, and `setReferrerUrl`.
 - Umami sets `data-auto-pageview="false"` and uses payload factories so pageview

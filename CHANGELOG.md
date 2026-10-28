@@ -7,6 +7,10 @@ package is not currently published to npm.
 
 ## 0.1.0-alpha.23
 
+- Clarify initial blocked-route activation versus later package tracking
+  suppression, retained vendor/client state and autonomous-provider limits.
+  Align every current GA4 mode description with the public rejection of `none`.
+
 - Gate every provider activation on the current allowed route and document
   activation; retain a grant until an allowed completed route can start it.
 - Apply denial locally even if vendor notification fails, and retain the

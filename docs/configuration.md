@@ -15,7 +15,7 @@ current adapters.
 | `enabled` | `boolean` | `true` | Master integration switch |
 | `environments` | object | Production only | Selects Astro config-setup commands that may inject analytics |
 | `events` | `boolean` | `false` | `true` enables custom-event dispatch; the client remains available for consent and status control |
-| `blockedQueryParameters` | unique parameter-name array | `[]` | Suppresses the complete runtime on matching routes and screens provider-bound referrer context |
+| `blockedQueryParameters` | unique parameter-name array | `[]` | Defers first provider activation on matching routes, suppresses package tracking dispatch there, and screens package-supplied referrer context |
 | `debug` | `boolean` | `false` | Reserved normalized setting; the current runtime emits no debug output |
 
 Only the listed keys are accepted.
@@ -28,11 +28,17 @@ independent and observable.
 
 `blockedQueryParameters` accepts at most 32 non-empty, unpadded names of at
 most 128 characters each. It is intended for one-time handoff tokens and other
-URL state that must never reach analytics providers. A matching current URL fails
-closed: no provider script, pageview adapter, or public event client is
-available on that route. Initial document-referrer context is screened by the
-same rule, including after a clean ClientRouter transition, so blocked identity
-cannot reach provider pageview or event payloads through a referrer fallback.
+URL state that must be excluded from this integration's tracking payloads. An
+initially blocked route prevents first provider activation/load by this
+integration. After activation on an allowed route, navigation to a blocked route
+suppresses further package-originated pageviews and custom events and defers
+provider activation. Already-loaded scripts, globals, adapters and the public
+client can remain present; adapter readiness does not mean tracking is permitted
+on the current route. Package-supplied document and virtual referrers are also
+screened, so a clean return does not forward the blocked URL through that context.
+
+These gates do not retract vendor code already executed or data already sent.
+They do not prove the absence of autonomous provider behavior or requests.
 
 GA4 provider-owned pageviews are intentionally incompatible with this boundary:
 once Enhanced Measurement owns browser-history tracking, the package cannot

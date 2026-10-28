@@ -36,9 +36,12 @@ singular `provider` input and object-shaped `events` compatibility input are not
 part of the current contract.
 
 The default environment policy injects analytics only during production builds.
-Provider script URLs must use HTTPS. `blockedQueryParameters` prevents the
-browser runtime from starting on matching URLs and excludes blocked URLs from
-provider referrer context.
+Provider script URLs must use HTTPS. `blockedQueryParameters` prevents first
+provider activation on matching URLs and suppresses later package pageview and
+custom-event dispatch there. Already-initialized scripts, globals and the public
+client can remain present. The package excludes blocked URLs from the referrer
+context it supplies; these gates do not retract executed vendor code or prove
+the absence of autonomous provider requests.
 
 ## Client events
 

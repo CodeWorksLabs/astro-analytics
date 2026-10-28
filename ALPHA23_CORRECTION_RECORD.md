@@ -108,3 +108,36 @@ real browser request/route timing remain unexecuted. The baseline disposable
 consumer builds encountered Vite-cache EPERM; no later build success is implied.
 After local gates, freeze exact source/package/evidence and propose independent
 correction-review packets. Do not self-approve or inherit prior dispositions.
+
+## Documentation-only replacement phase
+
+The independent correction review AFA-ALPHA23-CORRECTION-20261027-01 concluded
+PASS for A/C and PASS WITH P2/P3 FINDINGS for B, limited to its static/in-memory
+subgates. Astro Boss acknowledged receipt/evaluation and required the two
+documentation findings to be corrected before product-candidate acceptance.
+P1-4 remains a separate open migration gate; no browser/provider, migration,
+release, deployment or complete-product acceptance followed.
+
+Authorized queue: P2-B1 distinguishes first activation suppression from later
+package tracking suppression while initialized scripts/globals/client remain;
+P3-B2 removes the stale public GA no-pageview-mode reference. Reconcile matching
+README/table/changelog claims, without runtime/test/API/config behavior changes.
+
+Shipped changes are only README.md, CHANGELOG.md, docs/configuration.md and
+docs/runtime-and-safety.md. Control/checkpoint updates are non-shipped continuity
+records. Version remains Alpha.23; the prior exact artifact is preserved.
+All 19 prior package members were inspected in memory; every executable member
+remains byte-identical, and only those four documentation members differ.
+The complete src/test/package/lock/workflow Git boundary is unchanged from
+8879497e60b95e34558bd398c1590b65607a03ef.
+
+Consistency/byte-comparison output and exact replacement package evidence:
+C:\Users\Owner\AppData\Local\Temp\astro-analytics-alpha23-docs-797c1e286a6d40eea477c3d9da1e09c4.
+The deterministic documentation check passed, inspecting all 11 shipped Markdown
+documents and all 19 package members. git diff --check passed. No dependency,
+runtime or tests were changed; their earlier verification is historical with
+explicit unchanged-member/dependency impact analysis, not a newly inherited
+PASS. Actual doc claims, package identity/inventory and focused review must be
+refreshed. Next: freeze replacement doc/package/checkpoint identity and obtain
+independent focused documentation correction review across all shipped docs.
+No downstream action is authorized.
