@@ -1,6 +1,6 @@
 # Analytics for Astro documentation
 
-These documents describe the npm-unpublished `0.1.0-alpha.23` source of
+These documents describe the npm-unpublished `0.1.0-alpha.24` source of
 `@codeworkslabs/astro-analytics`.
 
 The package provides Fathom, Plausible, Google Analytics 4, Matomo, and Umami
@@ -20,6 +20,7 @@ queueing, a consent UI, or persistence of the site's consent decision.
 7. [Development](development.md)
 8. [Versioning and releases](versioning-and-releases.md)
 9. [Changelog](../CHANGELOG.md)
+10. [Verification and troubleshooting](verification-and-troubleshooting.md)
 
 ## Package entry points
 

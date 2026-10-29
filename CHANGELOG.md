@@ -3,7 +3,13 @@
 Analytics for Astro follows [Semantic Versioning](https://semver.org/). The
 package is not currently published to npm.
 
-## Unreleased
+## 0.1.0-alpha.24
+
+- Add an operator verification guide covering provider-side evidence,
+  Plausible custom-event goals, the GA4 history-pageview prerequisite,
+  synchronous event acceptance and separate lifecycle/privacy qualification.
+- Refresh the development qualification graph to Astro 7.3.3 and corrected
+  compatible transitives. Runtime API and declared peer ranges are unchanged.
 
 ## 0.1.0-alpha.23
 

@@ -165,6 +165,11 @@ title, and preceding allowed virtual URL. In this advanced mode, disable **Page
 changes based on browser history events** under GA4 Enhanced Measurement so the
 two owners are not combined, then set `historyPageviewsDisabled: true` to assert
 that prerequisite. The package cannot inspect GA Admin or enforce that setting.
+The overall **Enhanced measurement** switch may remain enabled; it is the
+specific history-change checkbox that must be off for Astro ownership. Other
+measurement options are separate operator choices. See the
+[verification guide](verification-and-troubleshooting.md) for the saved-setting
+check and provider reporting procedure.
 GA4 `pageviews: "none"` is unsupported: `send_page_view: false` does not disable
 Enhanced Measurement history tracking. Events without any GA pageviews are not
 a supported guarantee. `providers: false` is the canonical fully-off state and
@@ -203,6 +208,12 @@ Astro page-load observer keeps the adapter not loaded. Omit consent or use
 `immediate` to load Plausible. `deferred` and `external` remain zero-load until
 the shared client receives a grant; withdrawal stops later package calls but
 cannot remove Plausible code that already executed.
+
+Plausible custom events need a matching **Custom event** goal in the correct
+site to appear as dashboard conversions. Use the exact `track()` event name,
+including case, spaces and underscores. Create the goal before testing and
+trigger a fresh event afterward. A missing goal does not imply failed delivery;
+see [provider-side verification](verification-and-troubleshooting.md).
 
 ## Fathom
 

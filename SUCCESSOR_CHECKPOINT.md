@@ -1,5 +1,23 @@
 # Astro Analytics successor checkpoint
 
+Active work: [RC_PREPARATION_20261029.md](RC_PREPARATION_20261029.md).
+Phil authorized the docs/validation/freeze/simultaneous-review preparation phase.
+Editing is active; no RC freeze, review disposition or release acceptance yet.
+The next preparation candidate is 0.1.0-alpha.24 (private/unpublished), with
+operator docs and corrected development dependencies; runtime/API unchanged.
+Native browser matrix completed: NATIVE_BROWSER_QUALIFICATION_20261029.md.
+Next: immutable source/artifact, clean consumer and docs-mirror qualification,
+then simultaneous independent reviews. No publication/deployment in this phase.
+
+Current sandbox rollout/provider verification continuation:
+[PROVIDER_VERIFICATION_20261028.md](PROVIDER_VERIFICATION_20261028.md).
+Updated through 2026-10-29: both requested GA4 settings and Plausible goals
+saved; Fathom, Plausible, GA4 and Matomo provider-side verification completed
+for both sandboxes. See the completion section for evidence and remaining
+separate Chrome Fathom/runtime-acceptance limits. No release acceptance implied.
+The 2026-10-27 product-freeze checkpoint below is historical; its consumer
+state and no-deployment boundary have since been superseded for the sandboxes.
+
 Updated: 2026-10-27, America/Los_Angeles.
 
 ## Current state and authority

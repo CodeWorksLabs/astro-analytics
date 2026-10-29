@@ -146,6 +146,11 @@ only a non-negative safe-integer `_value` property. An invalid supplied `_value`
 returns `invalid-event`; other validated properties are not transmitted by this
 provider adapter.
 
+For provider-side confirmation, reporting setup and navigation timing, use the
+[verification and troubleshooting guide](verification-and-troubleshooting.md).
+In particular, Plausible requires a matching custom-event goal for dashboard
+conversions; local adapter acceptance alone does not establish ingestion.
+
 Plausible receives validated properties as `props`; numeric and boolean values
 are serialized to strings to match its current tracker contract. Its current
 service limit is 30 properties per event, so a larger otherwise-valid property

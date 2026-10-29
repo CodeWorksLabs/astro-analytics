@@ -36,6 +36,8 @@ core Analytics for Astro integration and does not override Starlight components.
 
 The same [configuration reference](configuration.md) applies to Astro and
 Starlight.
+Use the shared [verification guide](verification-and-troubleshooting.md) to
+check provider-side reporting, consent transitions and navigation separately.
 
 The current package supports the same consent transitions and provider-specific
 pageview ownership in Starlight as in plain Astro. GA4 provider-owned pageviews

@@ -2,7 +2,7 @@
 
 `@codeworkslabs/astro-analytics` is an experimental Astro integration for
 Fathom, Plausible, Google Analytics 4, Matomo, and Umami. The current source is
-`0.1.0-alpha.23` and is not published to npm.
+`0.1.0-alpha.24` and is not published to npm.
 
 It supports multiple providers at once, Astro and ClientRouter pageview
 lifecycle handling, runtime consent transitions, bounded custom events,
@@ -92,6 +92,7 @@ delivery.
 - [Event client](docs/events.md)
 - [Starlight](docs/starlight.md)
 - [Runtime behavior](docs/runtime-and-safety.md)
+- [Verification and troubleshooting](docs/verification-and-troubleshooting.md)
 - [Development](docs/development.md)
 - [Versioning and releases](docs/versioning-and-releases.md)
 - [Changelog](CHANGELOG.md)
