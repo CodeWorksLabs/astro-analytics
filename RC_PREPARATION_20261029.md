@@ -1,5 +1,9 @@
 # Analytics for Astro RC preparation — 2026-10-29
 
+Current continuation: ALPHA25_CORRECTION_RECORD.md. Both Alpha.24 reports are
+complete; five accepted P2/P3 findings are being corrected in Alpha.25. The
+Alpha.24 freeze and progress log below are historical for changed members.
+
 Owner: this Analytics for Astro chat, following Phil's acceptance of the docs,
 browser-gap validation, exact-candidate qualification and simultaneous internal /
 Code Reviewer review plan. This is preparation, not RC designation or acceptance.
@@ -98,7 +102,104 @@ blocked/direct-entry routes, full documents, 404 mixed outcomes/recovery and
 settled ClientRouter back/forward. This does not replace live vendor transport
 or exact packed-consumer gates, which remain separate. No frozen candidate yet.
 
-Current external review destination discovered: Updated Code Reviewer,
+Alpha.24 preparation source is committed locally on main:
+3bfd887f79efafe8d427fb98ac1f82761f58c07b. No push/publication/deployment.
+Clean-Git-export tarball SHA256:
+2c9975f974c4f4416670f2d3fe4376d5c1110bb1eb376bef385f299f809000aa.
+20 members, 35535 compressed bytes; all unpacked members matched source Git
+blobs. Evidence: alpha24-pack.json and alpha24-inventory.json in the temporary
+qualification directory. Private remains true.
+
+Both disposable committed-sandbox exports passed ci, 16/16 tests, check, build,
+full/production audits and Wrangler dry-run with that artifact. The first Astro
+test correctly rejected copied Alpha.23 manifest/workflow/test pins; those were
+aligned coherently in the disposable copies, then 16/16 passed. Initial failure
+and corrected logs retained. The orchestrator explicitly invoked Program Files
+npm (10.9.7); do not mislabel it as pinned npm 11.12.1. Canonical sites unchanged.
+
+Disposable docs export from 7e77e80faa178ebce0f20d5274c063b1d20698a3 has an
+11-page Alpha.24 mirror, sidebar and exporter/test allowlist updates. Mirror
+verification, all 9 tests and production audit passed. Check/build failed on
+host Node 22.22.2: docs Astro 7.4.2 requires >=22.23.4. Dry-run failed because
+that unsuccessful build produced no dist directory. Its CI already pins Node
+24.19.0; disposable matching Node and npm 11.12.1 are being installed. Do not
+claim these docs gates green yet. Final review freeze remains pending.
+
+Docs continuation: disposable Node 24.19.0 and npm 11.12.1 installed under the
+qualification temp/toolchain directory, with PATH scoped to child commands.
+Fresh normal ci, mirror verification, all 9 mirror tests, check, build,
+production audit and Wrangler dry-run passed. Additional full audit passed
+with zero vulnerabilities. Original host-engine failures are retained in
+gate-results-host-node.json. Canonical docs repository remains untouched.
+
+Final source verify under pinned npm 11.12.1 / Node 22.22.2 passed (75 tests
+and typecheck). Astro consumer's final pinned-toolchain ci/test/check/build/
+full+production audits/dry-run all passed. Starlight's matching pass is running.
+See alpha24-pinned-gates.json; do not relabel earlier npm 10 results as npm 11.
+No product editing is queued; exact final evidence/consumer/docs inventory and
+identical simultaneous review packet are the next preparation work.
+
+All final pinned-toolchain source and both consumer commands passed. Docs
+ordinary gates and full audit also passed. An extra replay of its required
+Brand Navigation suite revealed a preexisting stale expectation: maintained
+copies intentionally permit body edits and enforce a terminal provenance
+wrapper, but the appended-tamper test expects the legacy generated-hash error.
+With matching Node/PATH, ordinary offline build passes and the suite reports
+24 pass / 2 fail (one leaf plus parent). Test/verifier/library equal baseline
+Git blobs. Initial direct-Node run had inherited host Node for child builds;
+that is corrected and distinguished in test-brand-navigation-pinned.log.
+
+Reported to New Bridge Boss (019fea7b-ab97-7d72-9da6-31569c01a804) for advice,
+following Phil's prior explicit instruction to route these docs-build issues
+instead of working around them. It is investigating read-only. No Brand
+Navigation files changed; no verifier weakening or immutable-body restoration.
+This is an outstanding docs CI gate, not a newly shown Analytics runtime defect.
+Wait for guidance, finish a bounded correction if appropriate, then freeze the
+complete preparation boundary and send identical independent review packets.
+
+New Bridge Boss independently confirmed the maintained-copy contract and
+recommended a test-only correction. Implemented only in the disposable docs
+candidate: specific terminal-wrapper rejection, explicit positive body-edit
+case preserving complete manifest bytes, removal of stale generated-hash
+claims/irrelevant field writes in two maintained-copy cases. Verifier/content/
+provenance untouched. All 27 tests passed, including a fresh offline build.
+Other docs gates carry forward explicitly because none of their checked
+source/configuration/dependency inputs changed. No canonical site mutation.
+
+Candidate editing stopped; implementation queue empty. Source 3bfd887 remains.
+Freeze ledger: temp qualification-base/alpha24-freeze.json,
+SHA256 0880e3f41e87dc24e64046ca9d710a42501fd6cc8b0ee9485986a1166b191c5b.
+ALPHA24_REVIEW_REQUEST.md is the identical internal/external mandate, with
+full scope/evidence/control boundaries. Reviews are being commissioned now.
+No RC acceptance, tag, push, publication, deployment or provider change.
+
+Reviews commissioned with identical verbatim requests after freezing:
+- Internal subagent /root/rc_alpha24_review (visible in this chat).
+- External Updated Code Reviewer, 01a0eac3-ed6c-7241-8ce3-a41967a33108.
+Controlling request file SHA256:
+862f4c2dd1d7383bbe2248a92e1c4ac265d4882fe7ac0fa7dc0c929ece0ac27b.
+Both receive the same source/artifact/ledger identity, doctrine, Extended Review
+limits, subgates, reporting mandate and no inherited PASS. Do not edit that
+request or frozen inputs while reviewing. Only the predeclared continuity and
+new report records may change. Next: receive both reports, mechanically check
+doctrine admissibility before relying on dispositions, then handle any coherent
+correction batch/refreeze. Do not declare RC from author qualification alone.
+
+External review received: AFA-ALPHA24-RC-PREPARATION-20261029-01-UCR-FINAL-20261029,
+plus UCR-ADDENDUM-01 completing explicit artifact-checklist/role/scope controls.
+Verbatim copies: ALPHA24_EXTERNAL_REVIEW_20261029.md and
+ALPHA24_EXTERNAL_REVIEW_ADDENDUM_20261029.md. Mechanical doctrine admissibility
+is complete for the pair: exact candidate/closing identities, control record,
+threat model, coverage/evidence classes, no prior PASS reliance, empty queue,
+no method audit and Section 20 disposition are explicit. All three subgates
+PASS, P0/P1/P2/P3 all zero. External fresh ci hit npm's internal exit-handler
+failure; it transparently inspected the frozen clean-install/audit evidence and
+replayed tests/builds in copies of those dependency trees. Internal independent
+fresh ci/gates all passed; its closing ledger/final report remains pending.
+No overall RC-preparation acceptance is declared until both admissible reports.
+
+Historical discovery and initial work queue (superseded by the freeze above):
+External review destination discovered: Updated Code Reviewer,
 01a0eac3-ed6c-7241-8ce3-a41967a33108, host local. No request sent yet; wait
 for a stable exact candidate and identical internal/external review packet.
 

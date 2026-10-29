@@ -295,22 +295,21 @@ exact tracker URL and site ID and loads `matomo.js`. It deliberately omits Matom
 eager `trackPageView` call. After script readiness, Astro sends the initial and
 client-navigation pageviews with current URL and title plus the preceding
 virtual URL as referrer. The adapter does not enable Matomo's automatic link
-tracking. Completed navigation history is retained separately from a pending
-send and observed for the coordinator's full document lifetime, so delayed
-readiness, failed-loading intervals, or retry waits out an in-flight destination
-without losing a completed route or replaying a stale one. With
+tracking. While its provider runtime remains active, completed routes are
+observed separately from the pending send. Delayed readiness coalesces pending
+routes to the latest observed completion. With
 `pageviews: "none"`, the same completed-route context is applied for custom events
 without emitting automatic pageviews.
 
-The coordinator must successfully register its singleton Astro navigation
-observer before it starts Matomo. If that browser operation is temporarily
-unavailable, Matomo remains not loaded and a matching later bootstrap retries
-registration without adding duplicate listeners. Because navigation may have
-completed while no observer was available, setup then waits for the next actual
-Astro page-load event. That event supplies the current route; the adapter omits
-an invented edge and explicitly clears Matomo's referrer for that first route,
-preventing its own fallback to the potentially stale external document
-referrer. Later observed navigation restores ordinary virtual-referrer edges.
+Each provider runtime owns its navigation listeners; the shared client
+coordinator retains consent decisions, not a document-wide navigation history.
+A failed runtime removes its listeners and state. Matching re-entry therefore
+cannot reconstruct routes completed during that gap. When it establishes a
+route without a preceding observed route, it falls back to the allowed
+`document.referrer`, or an empty string if that referrer is absent or blocked.
+That can be the document's original external referrer rather than the last
+virtual route. Later observed completions use the preceding observed URL.
+Do not rely on recovery to reconstruct attribution across an unobserved gap.
 
 Immediate consent loads Matomo. Deferred and external modes create neither
 `_paq` nor the tracker script until grant. Withdrawal stops later package queue
@@ -364,9 +363,12 @@ because they cannot provide the package's duplicate-pageview guarantee.
 Immediate consent loads Umami. Deferred and external modes create neither a
 tracker script nor `window.umami` until grant. Withdrawal stops later package
 calls but cannot erase Umami code or data already sent.
-The package accepts the vendor only when the configured script assigns the
-tracker during its own execution; unrelated or pre-existing globals cannot
-claim readiness.
+Initialization requires `window.umami` to be absent before script loading.
+After the configured script's load event, readiness checks that the current
+global has a `track` function. These timing and API-shape checks do not prove
+which script assigned that object or verify its collection host. Other
+same-origin code can assign the global during loading; keep initialization
+exclusive and trust the configured tracker script.
 
 Custom events use Umami's payload-factory form with the event name and data plus
 the last completed Astro route's URL, title, and referrer. This prevents the

@@ -84,7 +84,7 @@ export interface AstroAnalyticsConfig {
   environments?: AnalyticsEnvironments;
   providers: false | readonly AnalyticsProvider[];
   events?: boolean;
-  /** Suppress the entire browser runtime when any named query parameter is present. */
+  /** Defer first activation and suppress package dispatch on matching routes; initialized vendor state can remain. */
   blockedQueryParameters?: readonly string[];
   debug?: boolean;
 }

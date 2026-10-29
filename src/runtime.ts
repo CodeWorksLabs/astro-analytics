@@ -564,7 +564,7 @@ function umamiAdapter(): BrowserAdapter {
       if (Array.from(name).length > 50 || properties && Object.keys(properties).length > 50) return { ok: false, reason: "invalid-event" };
       for (const value of Object.values(properties ?? {}))
         if (typeof value === "string" && Array.from(value).length > 500 ||
-            typeof value === "number" && Math.round(value * 10_000) !== value * 10_000)
+            typeof value === "number" && Number(value.toFixed(4)) !== value)
           return { ok: false, reason: "invalid-event" };
       root.umami.track((payload: any) => ({ ...payload, name, data: properties, url: route?.url, title: route?.title, referrer: route?.referrer }));
       return { ok: true };

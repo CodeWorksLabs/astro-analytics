@@ -1,13 +1,29 @@
 # Astro Analytics successor checkpoint
 
-Active work: [RC_PREPARATION_20261029.md](RC_PREPARATION_20261029.md).
+Active work: [ALPHA25_CORRECTION_RECORD.md](ALPHA25_CORRECTION_RECORD.md).
 Phil authorized the docs/validation/freeze/simultaneous-review preparation phase.
-Editing is active; no RC freeze, review disposition or release acceptance yet.
-The next preparation candidate is 0.1.0-alpha.24 (private/unpublished), with
-operator docs and corrected development dependencies; runtime/API unchanged.
+Alpha.24 reviews are complete; Alpha.25 correction work is active.
+External PASS (zero findings), internal PASS WITH P2/P3 FINDINGS (P2 3, P3 2).
+Both reports passed mechanical doctrine admissibility; method audit not
+commissioned. No RC or release acceptance. Preserve Alpha.24 artifacts/ledger.
+Current correction queue: Umami decimal validation; imported-result/consent
+summary consistency; Matomo recovery and Umami ownership docs; blocked-query
+JSDoc. Fix in one batch, qualify and freeze Alpha.25, then send both reviewers
+the same correction/replacement mandate. No provider, push or deployment action.
 Native browser matrix completed: NATIVE_BROWSER_QUALIFICATION_20261029.md.
-Next: immutable source/artifact, clean consumer and docs-mirror qualification,
-then simultaneous independent reviews. No publication/deployment in this phase.
+Historical Alpha.24 source: 3bfd887f79efafe8d427fb98ac1f82761f58c07b, main.
+Historical tarball SHA256: 2c9975f974c4f4416670f2d3fe4376d5c1110bb1eb376bef385f299f809000aa.
+All source/consumer gates passed under the pinned tools; disposable docs mirror
+also qualified, including a test-only maintained-copy regression correction.
+Read ALPHA24_REVIEW_REQUEST.md and RC_PREPARATION_20261029.md for current scope,
+freeze ledger/hash, evidence limitations and next transitions. The old freeze
+is historical after correction starts. No publication/deployment in this phase.
+Internal: /root/rc_alpha24_review. External: Updated Code Reviewer chat
+01a0eac3-ed6c-7241-8ce3-a41967a33108. Identical request file SHA256:
+862f4c2dd1d7383bbe2248a92e1c4ac265d4882fe7ac0fa7dc0c929ece0ac27b.
+Reports are copied as ALPHA24_INTERNAL_REVIEW_20261029.md,
+ALPHA24_EXTERNAL_REVIEW_20261029.md and its ADDENDUM. No old disposition carries
+forward to changed members. A new freeze and independent correction review follow.
 
 Current sandbox rollout/provider verification continuation:
 [PROVIDER_VERIFICATION_20261028.md](PROVIDER_VERIFICATION_20261028.md).

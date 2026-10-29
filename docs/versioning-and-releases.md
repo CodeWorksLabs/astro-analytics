@@ -7,7 +7,7 @@ bounded peer dependencies.
 
 ## Current version
 
-The repository currently identifies `0.1.0-alpha.24`. It is an unpublished
+The repository currently identifies `0.1.0-alpha.25`. It is an unpublished
 development version with alpha-stage runtime contract changes:
 
 - `providers` is the sole provider configuration input;

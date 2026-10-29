@@ -101,19 +101,22 @@ function normalizeResult(value: unknown, names: readonly ProviderName[]): TrackR
   const providers: Partial<Record<ProviderName, ProviderTrackResult>> = {};
   let accepted = names.length > 0;
   let sharedReason: ProviderTrackFailureReason | undefined;
+  let allFailed = names.length > 0;
+  let consistentReasons = true;
   for (const name of names) {
     const result = normalizeProviderResult(rawProviders[name]);
     providers[name] = Object.freeze(result);
     if (!result.ok) {
       accepted = false;
-      sharedReason = sharedReason === undefined ? result.reason
-        : sharedReason === result.reason ? sharedReason : undefined;
-    }
+      if (sharedReason === undefined) sharedReason = result.reason;
+      else if (sharedReason !== result.reason) consistentReasons = false;
+    } else allFailed = false;
   }
   if (aggregate.ok !== accepted) return malformedResults(names);
   const frozen = Object.freeze(providers);
-  if (accepted) return { ok: true, providers: frozen };
-  if (typeof aggregate.reason === "string" && aggregate.reason === sharedReason)
+  if (accepted) return aggregate.reason === undefined
+    ? { ok: true, providers: frozen } : malformedResults(names);
+  if (allFailed && consistentReasons && typeof aggregate.reason === "string" && aggregate.reason === sharedReason)
     return { ok: false, providers: frozen, reason: sharedReason };
   if (aggregate.reason !== undefined) return malformedResults(names);
   return { ok: false, providers: frozen };
@@ -174,7 +177,8 @@ export function setConsent(decision: ConsentDecision): ConsentUpdateResult {
     if (!raw || !providers) {
       return { ok: false, providers: providers ?? Object.freeze({}), reason: "disabled" };
     }
-    if (raw.ok === true && Reflect.ownKeys(raw).length === 2) return { ok: true, providers };
+    if (raw.ok === true && Reflect.ownKeys(raw).length === 2 &&
+        names.every((name) => providers[name] === decision)) return { ok: true, providers };
     if (raw.ok === false && raw.reason === "adapter-not-loaded" && Reflect.ownKeys(raw).length === 3) {
       return { ok: false, providers, reason: "adapter-not-loaded" };
     }

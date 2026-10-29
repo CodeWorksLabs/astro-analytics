@@ -148,3 +148,50 @@ test("malformed aggregate results fail closed without throwing", () => {
   });
   clearClient();
 });
+
+test("imported track rejects contradictory summaries and preserves valid mixed outcomes", () => {
+  const names = ["fathom", "plausible", "umami"];
+  const failures = {
+    fathom: { ok: false, reason: "consent-pending" },
+    plausible: { ok: false, reason: "adapter-not-loaded" },
+    umami: { ok: false, reason: "consent-pending" },
+  };
+  const mixed = { ...failures, plausible: { ok: true } };
+  const successes = Object.fromEntries(names.map((name) => [name, { ok: true }]));
+  const malformed = { ok: false, providers: Object.fromEntries(
+    names.map((name) => [name, { ok: false, reason: "adapter-not-loaded" }]),
+  ) };
+  try {
+    for (const result of [
+      { ok: false, providers: failures, reason: "consent-pending" },
+      { ok: false, providers: mixed, reason: "consent-pending" },
+      { ok: true, providers: successes, reason: "consent-pending" },
+    ]) {
+      setClient({ providers: names, track: () => result });
+      assert.deepEqual(track("signup"), malformed);
+    }
+    for (const providers of [failures, mixed]) {
+      setClient({ providers: names, track: () => ({ ok: false, providers }) });
+      assert.deepEqual(track("signup"), { ok: false, providers });
+    }
+    const uniform = Object.fromEntries(names.map((name) => [name, { ok: false, reason: "consent-pending" }]));
+    setClient({ providers: names, track: () => ({ ok: false, providers: uniform, reason: "consent-pending" }) });
+    assert.deepEqual(track("signup"), { ok: false, providers: uniform, reason: "consent-pending" });
+    setClient({ providers: names, track: () => ({ ok: true, providers: successes }) });
+    assert.deepEqual(track("signup"), { ok: true, providers: successes });
+  } finally { clearClient(); }
+});
+
+test("imported consent success requires every provider to match the requested decision", () => {
+  try {
+    for (const decision of ["granted", "denied"] as const) {
+      const opposite = decision === "granted" ? "denied" : "granted";
+      const providers = { fathom: decision, umami: opposite };
+      setClient({ providers: ["fathom", "umami"], setConsent: () => ({ ok: true, providers }) });
+      assert.deepEqual(setConsent(decision), { ok: false, providers, reason: "disabled" });
+      const matching = { fathom: decision, umami: decision };
+      setClient({ providers: ["fathom", "umami"], setConsent: () => ({ ok: true, providers: matching }) });
+      assert.deepEqual(setConsent(decision), { ok: true, providers: matching });
+    }
+  } finally { clearClient(); }
+});

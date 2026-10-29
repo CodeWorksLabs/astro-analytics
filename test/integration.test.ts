@@ -478,6 +478,44 @@ test("Umami disables automatic pageviews and receives route-aware payload factor
   assert.equal(payloads[1].name, "signup");
 });
 
+test("Umami accepts four-place decimals without rounding over-precision and preserves fanout", () => {
+  const h = harness();
+  const payloads: any[] = [];
+  let fathomCalls = 0;
+  run(createBootstrapScript({ events: true, providers: ["fathom", "umami"], runtimeToken: "token" }), h.context);
+  run(createFathomBootstrapScript({ events: true, pageviews: "none", runtimeToken: "token", scriptSrc: "https://cdn.usefathom.com/script.js", siteId: "ABCDEFG" }), h.context);
+  run(createUmamiBootstrapScript({ events: true, pageviews: "none", runtimeToken: "token", scriptSrc: "https://analytics.example/script.js", websiteId: "e676c9b4-11e4-4ef1-a4d7-87001773e9f2" }), h.context);
+  h.context.fathom = { trackEvent() { fathomCalls += 1; } };
+  h.context.umami = { track(factory: (payload: object) => object) { payloads.push(factory({})); } };
+  for (const script of h.appended) script.dispatch("load");
+  for (const amount of [0, -0, 0.07, -0.07, 0.0003, -0.0003, 1.2345, -1.2345, 10_000, 1e21]) {
+    const before = payloads.length;
+    const result = h.context.astroAnalytics.track("purchase", { amount });
+    assert.equal(result.ok, true, `valid amount ${amount}`);
+    assert.equal(result.providers.umami.ok, true);
+    assert.equal(payloads.length, before + 1);
+    assert.equal(payloads.at(-1).data.amount, amount);
+  }
+  for (const amount of [1.23456, -1.23456, 0.00001, 0.07000000000000002]) {
+    const before = payloads.length;
+    const callsBefore = fathomCalls;
+    const result = h.context.astroAnalytics.track("purchase", { amount });
+    assert.equal(result.ok, false, `over-precision amount ${amount}`);
+    assert.equal(result.providers.umami.reason, "invalid-event");
+    assert.equal(result.providers.fathom.ok, true);
+    assert.equal(payloads.length, before);
+    assert.equal(fathomCalls, callsBefore + 1);
+    assert.equal("reason" in result, false);
+  }
+  for (const amount of [Number.NaN, Infinity, -Infinity]) {
+    const before = payloads.length;
+    const callsBefore = fathomCalls;
+    assert.equal(h.context.astroAnalytics.track("purchase", { amount }).reason, "invalid-event");
+    assert.equal(payloads.length, before);
+    assert.equal(fathomCalls, callsBefore);
+  }
+});
+
 test("multi-provider client keeps independent outcomes", () => {
   const h = harness();
   run(createBootstrapScript({ events: true, providers: ["fathom", "plausible"], runtimeToken: "token" }), h.context);

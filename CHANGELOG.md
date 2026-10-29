@@ -3,6 +3,15 @@
 Analytics for Astro follows [Semantic Versioning](https://semver.org/). The
 package is not currently published to npm.
 
+## 0.1.0-alpha.25
+
+- Accept valid Umami decimals such as 0.07 and 0.0003 while rejecting values
+  with more than four decimal places without rounding the outgoing payload.
+- Reject contradictory imported event summaries and consent-success states;
+  preserve valid independent provider outcomes.
+- Correct Matomo recovery/referrer, Umami ownership and exported blocked-query
+  descriptions to match the implemented boundaries.
+
 ## 0.1.0-alpha.24
 
 - Add an operator verification guide covering provider-side evidence,
