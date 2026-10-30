@@ -201,7 +201,6 @@ function browserClientRuntime(
     Object.defineProperty(root, key, { value: coordinator });
     installClient();
   } catch {
-    // Analytics must never break the host page.
   }
 }
 
@@ -390,7 +389,6 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
       start();
     } catch { fail(); }
   } catch {
-    // Analytics must never break the host page.
   }
 }
 

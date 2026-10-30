@@ -6,3 +6,19 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Private agent instructions, handoffs, and execution records.
+/AGENTS.md
+/SUCCESSOR_CHECKPOINT.md
+/.local/
+/ALPHA*_CORRECTION_RECORD.md
+/ALPHA*_REVIEW*.md
+/RC*_REVIEW*.md
+/RC*_RELEASE_RECORD.md
+/RC_PREPARATION_*.md
+/NATIVE_BROWSER_QUALIFICATION_*.md
+/PROVIDER_VERIFICATION_*.md
+/DOCS_EDITORIAL_REVIEW_*.md
+/DOCS_PUBLICATION_*.md
+/HUMAN_DOCS_PUBLICATION_*.md
+/LICENSING_DECISION.md
