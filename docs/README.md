@@ -1,34 +1,44 @@
 # Analytics for Astro documentation
 
-These documents describe the npm-unpublished `0.1.0-alpha.25` source of
-`@codeworkslabs/astro-analytics`.
+Connect your Astro website to Fathom, Plausible, Google Analytics 4, Matomo or
+Umami. Use one provider or several together, without adding separate tracking
+snippets to your pages. Starlight sites use the same settings through a plugin.
 
-The package provides Fathom, Plausible, Google Analytics 4, Matomo, and Umami
-adapters for completed-page lifecycle tracking and bounded custom events. It
-supports simultaneous providers, per-provider outcomes, blocked-query privacy,
-runtime consent transitions, and a Starlight wrapper. It does not provide event
-queueing, a consent UI, or persistence of the site's consent decision.
+Analytics for Astro handles pageviews and gives you one browser API for custom
+events, such as a newsletter signup or a download. You can also wait for a
+visitor's consent before loading tracking scripts.
 
-## Guides
+## Start here
 
-1. [Getting started](getting-started.md)
-2. [Configuration](configuration.md)
-3. [API reference](api-reference.md)
-4. [Event client](events.md)
-5. [Starlight](starlight.md)
-6. [Runtime behavior](runtime-and-safety.md)
-7. [Development](development.md)
-8. [Versioning and releases](versioning-and-releases.md)
-9. [Changelog](../CHANGELOG.md)
-10. [Verification and troubleshooting](verification-and-troubleshooting.md)
+- **Adding analytics to an Astro site?** Follow [Getting started](getting-started.md).
+- **Using Starlight?** Follow [Starlight integration](starlight.md).
+- **Choosing or connecting providers?** See [Configuration](configuration.md).
+- **Tracking a button or another action?** See [Custom events](events.md).
+- **Checking whether data arrived?** Use [Verify tracking and troubleshoot](verification-and-troubleshooting.md).
 
-## Package entry points
+## What it handles
 
-| Entry point | Purpose |
+Pageviews work on ordinary page loads and Astro ClientRouter navigation. With
+several providers configured, a single event is offered to each one and you can
+inspect each result separately.
+
+Consent controls let your site grant or withdraw permission to make tracking
+calls. Your site supplies the consent interface and remembers the visitor's
+choice. The package does not include a consent banner.
+
+An event result tells you whether the local adapter accepted the call. It does
+not confirm that an analytics server received it. Events are not queued or
+retried; the verification guide shows how to check delivery.
+
+## Explore further
+
+| I want to… | Read |
 | --- | --- |
-| `@codeworkslabs/astro-analytics` | Astro integration and configuration types |
-| `@codeworkslabs/astro-analytics/client` | Browser-safe event and status helpers |
-| `@codeworkslabs/astro-analytics/starlight` | Starlight plugin wrapper |
+| Understand pageviews, consent and sensitive URLs | [Pageviews and privacy](runtime-and-safety.md) |
+| Look up a function, result or type | [API reference](api-reference.md) |
+| Work on the package | [Contributing and testing](development.md) |
+| Check availability and version compatibility | [Versions and availability](versioning-and-releases.md) |
+| See what changed | [Release notes](../CHANGELOG.md) |
 
-The source repository is public. The npm package is unpublished and retains its
-publication safeguard.
+These are preview docs. See [Versions and availability](versioning-and-releases.md)
+for the current package status and how to obtain a test copy.
