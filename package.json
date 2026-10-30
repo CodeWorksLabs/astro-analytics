@@ -59,7 +59,6 @@
     "node": ">=22.18.0"
   },
   "publishConfig": {
-    "access": "public",
-    "tag": "rc"
+    "access": "public"
   }
 }

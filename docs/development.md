@@ -21,7 +21,7 @@ npm run verify
 configuration, browser helpers, provider behavior, consent, navigation and the
 Astro/Starlight integration types.
 
-The Alpha.25 checks used Node 22.22.2, npm 11.12.1, Astro 7.3.3, Starlight 0.42.0
+The RC.1 checks used Node 22.22.2, npm 11.12.1, Astro 7.3.3, Starlight 0.42.0
 and TypeScript 5.9.3. These are tested versions, not a promise that every version
 in the peer ranges has been exercised.
 

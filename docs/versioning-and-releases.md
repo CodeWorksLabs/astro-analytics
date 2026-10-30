@@ -61,3 +61,29 @@ belong on a prerelease distribution tag rather than `latest`.
 The package publishes publicly with the `rc` tag for this prerelease. Qualify the
 exact tarball in Astro and Starlight before publishing; see
 [Contributing and testing](development.md).
+
+### Publish a release candidate safely
+
+Publish the exact tarball you qualified, using an explicit distribution tag and
+access level. From the directory containing that tarball, first check the command:
+
+```sh
+npm publish ./codeworkslabs-astro-analytics-0.1.0-rc.1.tgz --dry-run --tag rc --access public --ignore-scripts --registry=https://registry.npmjs.org/
+```
+
+Confirm that the output names the expected package, version and checksum and
+reports **tag rc** and **public access**. Then publish those same bytes:
+
+```sh
+npm publish ./codeworkslabs-astro-analytics-0.1.0-rc.1.tgz --tag rc --access public --ignore-scripts --registry=https://registry.npmjs.org/
+```
+
+Do not use a bare `npm publish` for a release candidate. The pinned npm CLI can
+select `latest` even when a package declares `publishConfig.tag`; that metadata
+is not a reliable safeguard. An unqualified dry-run that selects `latest` is an
+unsafe command, not approval to proceed. Always include the explicit flags above.
+
+After publishing, check the registry's package digest and distribution tags:
+`rc` must point to `0.1.0-rc.1`, and `latest` must not point to the release
+candidate. Confirm a registry installation works before publishing availability
+claims or rolling it out to sites.
