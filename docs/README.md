@@ -40,5 +40,5 @@ retried; the verification guide shows how to check delivery.
 | Check availability and version compatibility | [Versions and availability](versioning-and-releases.md) |
 | See what changed | [Release notes](../CHANGELOG.md) |
 
-These are preview docs. See [Versions and availability](versioning-and-releases.md)
-for the current package status and how to obtain a test copy.
+Testing RC.1? See [Versions and availability](versioning-and-releases.md) for the
+current release and supported versions.

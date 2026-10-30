@@ -3,6 +3,49 @@
 This page records changes to Analytics for Astro. For installation and current
 availability, see [Versions and availability](docs/versioning-and-releases.md).
 
+## 0.1.0-rc.1 — October 30, 2026
+
+The first release candidate brings the five provider integrations together with
+complete setup, consent, custom-event and troubleshooting guides. It is ready
+for testing in real Astro and Starlight sites before the stable release.
+
+### Included in RC.1
+
+- Fathom, Plausible, Google Analytics 4, Matomo and Umami, individually or together.
+- Pageviews on ordinary page loads and Astro ClientRouter navigation.
+- One custom-event API with separate results for each configured provider.
+- Consent grant, denial, withdrawal and regrant without a page reload. Your site
+  supplies the consent interface and remembers the choice.
+- Sensitive-query handling, provider readiness checks and a Starlight plugin.
+- Rewritten guides with complete Astro configurations, a test page, reusable
+  event and consent components, and a Starlight MDX example.
+
+The runtime is unchanged from the reviewed Alpha.25 candidate. RC.1 updates the
+release identity, package publication settings and documentation.
+
+### Install or upgrade
+
+```sh
+npm install @codeworkslabs/astro-analytics@0.1.0-rc.1
+```
+
+RC.1 uses the npm `rc` distribution tag. The exact version above is recommended
+for a reproducible trial. Read [Getting started](docs/getting-started.md) for a
+new installation and [Versions and availability](docs/versioning-and-releases.md)
+for upgrading an existing site.
+
+Early-alpha users should check that they use a `providers` array and boolean
+`events` option. GA4 defaults to Google-owned pageviews. Astro-owned GA4
+pageviews require disabling Google's history-change option and setting
+`historyPageviewsDisabled: true`; GA4 `pageviews: "none"` is not supported.
+
+### What to test before stable
+
+Confirm pageviews and custom events in your provider dashboards, then exercise
+your site's navigation and consent choices. An accepted event result reports
+local adapter acceptance, not confirmed server delivery. RC.1 does not include
+an event queue, retry service, consent banner or consent-choice storage.
+
 ## 0.1.0-alpha.25
 
 - Fix Umami events with valid decimal values such as `0.07` and `0.0003`.
