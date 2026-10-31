@@ -16,8 +16,9 @@ permission without reloading the page.
 - [Send custom events](docs/events.md)
 - [Check tracking and troubleshoot](docs/verification-and-troubleshooting.md)
 
-This is a prerelease. See [Versions and availability](docs/versioning-and-releases.md)
-for the current test package and installation method.
+Install the stable release with `npm install --save-exact @codeworkslabs/astro-analytics@0.1.0`.
+See [Versions and availability](docs/versioning-and-releases.md) for supported
+versions and upgrade instructions.
 
 ## A small example
 

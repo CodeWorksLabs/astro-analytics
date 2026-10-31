@@ -1,6 +1,6 @@
 {
   "name": "@codeworkslabs/astro-analytics",
-  "version": "0.1.0-rc.1",
+  "version": "0.1.0",
   "description": "Multi-provider analytics for Astro and Starlight, with custom events and runtime consent controls.",
   "license": "MIT",
   "type": "module",
