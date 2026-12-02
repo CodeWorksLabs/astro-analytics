@@ -16,7 +16,7 @@ permission without reloading the page.
 - [Send custom events](docs/events.md)
 - [Check tracking and troubleshoot](docs/verification-and-troubleshooting.md)
 
-Install the stable release with `npm install --save-exact @codeworkslabs/astro-analytics@0.1.0`.
+Install the stable release with `npm install --save-exact @codeworkslabs/astro-analytics@0.2.0`.
 See [Versions and availability](docs/versioning-and-releases.md) for supported
 versions and upgrade instructions.
 
@@ -50,6 +50,6 @@ the integration does not include an event queue or retry service.
 [API reference](docs/api-reference.md) Â· [Contributing](docs/development.md) Â·
 [Release notes](CHANGELOG.md)
 
-## Build-time updates (0.2.0 candidate)
+## Build-time updates
 
-The candidate includes an opt-in [package-owned build command](docs/build-updates.md). It refreshes the stable package before Astro starts, then checks, builds and audits the consumer. This candidate is not yet published.
+Version 0.2.0 includes an opt-in [package-owned build command](docs/build-updates.md). It refreshes the stable package before Astro starts, then checks, builds and audits the consumer. Existing consumers keep their current build process until they opt in.

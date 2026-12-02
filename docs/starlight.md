@@ -1,7 +1,6 @@
 # Starlight integration
 
 
-The Starlight 0.43 range and package-owned build command described here belong to the **unpublished 0.2.0 candidate**. Published 0.1.0 accepts Starlight below 0.43; it does not include the build command.
 
 Add analytics to a Starlight documentation site through its `plugins` array.
 The plugin handles the Astro integration for you, including pageviews when
@@ -9,7 +8,7 @@ visitors follow documentation links.
 
 ## 1. Install the package
 
-Obtain the preview tarball and install it in your Starlight project using the
+Install the stable package in your Starlight project using the
 [installation instructions](getting-started.md#1-install-the-package).
 Supported Starlight versions are `>=0.41.11 <0.44`, with Astro `>=7.3.2 <8`.
 Use a Node version supported by your installed Astro version.

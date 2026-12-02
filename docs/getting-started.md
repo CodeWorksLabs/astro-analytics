@@ -19,14 +19,14 @@ From the directory containing your site's `package.json`, install the exact
 release:
 
 ```sh
-npm install --save-exact @codeworkslabs/astro-analytics@0.1.0
+npm install --save-exact @codeworkslabs/astro-analytics@0.2.0
 ```
 
 Commit the updated `package.json` and `package-lock.json` so a clean checkout can
 install the same version. These examples use npm. If your site intentionally
 vendors packages, download the `.tgz` from the
-[0.1.0 release](https://github.com/CodeWorksLabs/astro-analytics/releases/tag/v0.1.0),
-keep it under `vendor`, and run `npm install ./vendor/codeworkslabs-astro-analytics-0.1.0.tgz` instead.
+[0.1.0 release](https://github.com/CodeWorksLabs/astro-analytics/releases/tag/v0.2.0),
+keep it under `vendor`, and run `npm install ./vendor/codeworkslabs-astro-analytics-0.2.0.tgz` instead.
 
 ## 2. Connect Fathom
 

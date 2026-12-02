@@ -93,4 +93,4 @@ expected behavior and actual browser errors. Say whether the result was seen
 in a local build, a deployed site or a provider dashboard. A short reproducible
 example is more helpful than repeated dashboard screenshots without context.
 
-The 0.2.0 candidate targets Astro 7.4.14 and Starlight 0.43.2. Its opt-in build command is covered by the same Node test suite; exact-package consumer and provider qualification are separate evidence.
+Version 0.2.0 is qualified with Node 24.22.3, Astro 7.4.14 and Starlight 0.43.2. Its opt-in build command is covered by the same Node test suite; exact-package consumer and provider qualification are separate evidence.
