@@ -21,7 +21,7 @@ also provides the package tarball and its checksum. See
 | --- | --- |
 | Node.js | 22.18.0 or later, also meeting your Astro version's requirements |
 | Astro | `>=7.3.2 <8` |
-| Starlight, when used | `>=0.41.11 <0.43` |
+| Starlight, when used | `>=0.41.11 <0.44` |
 | Umami tracker, when used | 3.2.0 or later |
 
 Starlight is not required for plain Astro sites. Accepted ranges describe what

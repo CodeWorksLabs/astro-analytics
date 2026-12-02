@@ -1,9 +1,15 @@
 # Changelog
 
+## 0.1.1 â€” candidate, not yet published
+
+- Extend the accepted Starlight range through 0.43.x.
+- Qualification targets Astro 7.4.14 and Starlight 0.43.2; provider/runtime behavior remains unchanged.
+
+
 This page records changes to Analytics for Astro. For installation and current
 availability, see [Versions and availability](docs/versioning-and-releases.md).
 
-## 0.1.0 — October 30, 2026
+## 0.1.0 â€” October 30, 2026
 
 The first stable release supports Fathom, Plausible, Google Analytics 4, Matomo
 and Umami on Astro and Starlight sites, individually or together.
@@ -30,7 +36,7 @@ choice storage remain the site's responsibility; events are not queued or retrie
 See [Getting started](docs/getting-started.md) and
 [Versions and availability](docs/versioning-and-releases.md).
 
-## 0.1.0-rc.1 — October 30, 2026
+## 0.1.0-rc.1 â€” October 30, 2026
 
 The first release candidate brings the five provider integrations together with
 complete setup, consent, custom-event and troubleshooting guides. It is ready

@@ -47,5 +47,9 @@ the integration does not include an event queue or retry service.
 
 ## More information
 
-[API reference](docs/api-reference.md) · [Contributing](docs/development.md) ·
+[API reference](docs/api-reference.md) Â· [Contributing](docs/development.md) Â·
 [Release notes](CHANGELOG.md)
+
+## Build-time updates (0.2.0 candidate)
+
+The candidate includes an opt-in [package-owned build command](docs/build-updates.md). It refreshes the stable package before Astro starts, then checks, builds and audits the consumer. This candidate is not yet published.

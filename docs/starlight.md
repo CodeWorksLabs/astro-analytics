@@ -8,7 +8,7 @@ visitors follow documentation links.
 
 Obtain the preview tarball and install it in your Starlight project using the
 [installation instructions](getting-started.md#1-install-the-package).
-Supported Starlight versions are `>=0.41.11 <0.43`, with Astro `>=7.3.2 <8`.
+Supported Starlight versions are `>=0.41.11 <0.44`, with Astro `>=7.3.2 <8`.
 Use a Node version supported by your installed Astro version.
 
 ## 2. Add the Starlight plugin
