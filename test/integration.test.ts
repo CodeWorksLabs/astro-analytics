@@ -29,6 +29,7 @@ function injectedBy(integration: ReturnType<typeof astroAnalytics>, command: Set
 function harness(router = false) {
   const appended: Record<string, any>[] = [];
   const listeners = new Map<string, Array<() => void>>();
+  const windowListeners = new Map<string, Array<(event: any) => void>>();
   const document = {
     title: "Home",
     referrer: "https://referrer.example/start",
@@ -66,9 +67,18 @@ function harness(router = false) {
     console,
     document,
     location: { href: "https://example.test/" },
+    addEventListener(name: string, listener: (event: any) => void) {
+      windowListeners.set(name, [...(windowListeners.get(name) ?? []), listener]);
+    },
+    removeEventListener(name: string, listener: (event: any) => void) {
+      windowListeners.set(name, (windowListeners.get(name) ?? []).filter((candidate) => candidate !== listener));
+    },
   });
   const emit = (name: string) => { for (const listener of [...(listeners.get(name) ?? [])]) listener(); };
-  return { appended, context, document, emit, listeners };
+  const emitWindow = (name: string, event: object) => {
+    for (const listener of [...(windowListeners.get(name) ?? [])]) listener(event);
+  };
+  return { appended, context, document, emit, emitWindow, listeners, windowListeners };
 }
 
 const run = (script: string, context: vm.Context) => vm.runInContext(script, context, { timeout: 1_000 });
@@ -108,6 +118,43 @@ function readyFixture(h: ReturnType<typeof harness>, name: string) {
 }
 
 for (const provider of consentFixtures) {
+  test(`${provider.name}: BFCache restores count completed visits while respecting consent and URL policy`, () => {
+    const h = harness();
+    const code = consentScript(provider, "deferred");
+    run(code, h.context);
+    h.emitWindow("pageshow", { persisted: false });
+    assert.equal(h.appended.length, 0);
+    h.context.astroAnalytics.setConsent("granted");
+    const calls = readyFixture(h, provider.name);
+    const commands = h.context.dataLayer ?? h.context._paq;
+    const views = () => provider.name === "google-analytics"
+      ? commands.filter((args: ArrayLike<unknown>) => args[0] === "event" && args[1] === "page_view").length
+      : provider.name === "matomo"
+        ? commands.filter((args: unknown[]) => args[0] === "trackPageView").length
+        : calls.length;
+    assert.equal(views(), 1);
+    h.emitWindow("pageshow", { persisted: false });
+    assert.equal(views(), 1);
+    h.emitWindow("pageshow", { persisted: true });
+    h.emitWindow("pageshow", { persisted: true });
+    assert.equal(views(), 3);
+    assert.equal(h.appended.length, 1);
+    h.context.astroAnalytics.setConsent("denied");
+    h.emitWindow("pageshow", { persisted: true });
+    assert.equal(views(), 3);
+    h.context.astroAnalytics.setConsent("granted");
+    assert.equal(views(), 4);
+    h.context.location.href = "https://example.test/private?token=SECRET";
+    h.emitWindow("pageshow", { persisted: true });
+    assert.equal(views(), 4);
+    h.context.location.href = "https://example.test/clean";
+    h.emitWindow("pageshow", { persisted: true });
+    assert.equal(views(), 5);
+    h.appended[0]!.dispatch("error");
+    assert.equal(h.windowListeners.get("pageshow")?.length, 0);
+    h.emitWindow("pageshow", { persisted: true });
+    assert.equal(views(), 5);
+  });
   for (const mode of ["deferred", "external"] as const) {
     test(`${provider.name} ${mode}: blocked initial document starts no client or vendor`, () => {
       const h = harness(true);

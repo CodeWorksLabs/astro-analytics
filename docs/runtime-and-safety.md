@@ -9,7 +9,8 @@ On an ordinary Astro page, tracking waits until the page and provider are ready.
 With ClientRouter, package-owned pageviews wait for Astro's `astro:page-load`
 event, after the destination content has replaced the previous page.
 
-Back and Forward navigation count as completed visits too. Two completed visits
+Back and Forward navigation count as completed visits too, including pages restored
+from the browser cache without rerunning their scripts. Two completed visits
 to the same URL can count separately. If a tracker is slow to load, only the
 latest completed page is retained; the package does not replay a visitor's full
 history after the tracker becomes ready. Prerendered documents wait for activation.

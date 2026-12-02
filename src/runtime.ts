@@ -340,6 +340,10 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
       flush();
     };
     const beforeNavigation = () => { inFlight = true; };
+    // A BFCache restore resumes this document without rerunning its scripts or
+    // emitting Astro's page-load event. Ignore the initial pageshow to avoid
+    // counting a normal document load twice.
+    const restored = (event: any) => { if (event.persisted === true) complete(); };
     const fail = () => {
       if (!active) return;
       active = false; ready = false; pending = undefined;
@@ -348,6 +352,7 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
       try { documentValue.removeEventListener("astro:before-preparation", beforeNavigation); } catch {}
       try { documentValue.removeEventListener("astro:page-load", complete); } catch {}
       try { documentValue.removeEventListener("prerenderingchange", activate); } catch {}
+      try { root.removeEventListener?.("pageshow", restored); } catch {}
       try { if (root[stateKey] === state) delete root[stateKey]; } catch {}
     };
     const start = () => {
@@ -382,6 +387,7 @@ function browserProviderRuntime(config: any, adapter: BrowserAdapter, brand: str
       documentValue.addEventListener("astro:before-preparation", beforeNavigation);
       documentValue.addEventListener("astro:page-load", complete);
       documentValue.addEventListener("prerenderingchange", activate);
+      root.addEventListener?.("pageshow", restored);
       if (startupCompletion()) complete();
       const hasClientRouter = typeof documentValue.querySelector === "function" &&
         documentValue.querySelector('[name="astro-view-transitions-enabled"]') !== null;

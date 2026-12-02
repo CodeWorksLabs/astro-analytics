@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.1.1 â€” candidate, not yet published
+## 0.2.0 — December 2, 2026
 
-- Extend the accepted Starlight range through 0.43.x.
-- Qualification targets Astro 7.4.14 and Starlight 0.43.2; provider/runtime behavior remains unchanged.
-
+- Add an opt-in build command that refreshes the stable Analytics package, checks the consumer, builds and audits it. `--locked` keeps the resolved version.
+- Extend the accepted Starlight range through 0.43.x; qualification uses Astro 7.4.14 and Starlight 0.43.2.
+- Count browser Back/Forward cache restorations as completed pageviews, while retaining consent and blocked-URL checks. Initial `pageshow` does not duplicate a normal pageview.
 
 This page records changes to Analytics for Astro. For installation and current
 availability, see [Versions and availability](docs/versioning-and-releases.md).
