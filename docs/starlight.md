@@ -1,5 +1,8 @@
 # Starlight integration
 
+
+The Starlight 0.43 range and package-owned build command described here belong to the **unpublished 0.2.0 candidate**. Published 0.1.0 accepts Starlight below 0.43; it does not include the build command.
+
 Add analytics to a Starlight documentation site through its `plugins` array.
 The plugin handles the Astro integration for you, including pageviews when
 visitors follow documentation links.

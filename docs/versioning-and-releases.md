@@ -1,5 +1,8 @@
 # Versioning and releases
 
+
+The Starlight 0.43 range and package-owned build command described here belong to the **unpublished 0.2.0 candidate**. Published 0.1.0 accepts Starlight below 0.43; it does not include the build command.
+
 ## Current availability
 
 The stable release is `@codeworkslabs/astro-analytics@0.1.0`. Install it in your
